@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Logitech G HUB</title>
+<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. -->
+<style>
+  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
+          --dim: #8C96A3; --acc: #00B8FC; --danger: #FF6B5E;
+          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column;
+         background: radial-gradient(90% 70% at 0% -10%, rgba(0,184,252,.10) 0%, transparent 60%), var(--bg); }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { box-shadow: 0 0 0 2px var(--acc); outline: none; }
+
+  header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
+  #back { display: flex; align-items: center; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u)); border-radius: calc(2 * var(--u));
+          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); font: 500 calc(2.7 * var(--u)) var(--cond); }
+  #back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
+  #back:active { transform: scale(.96); }
+  h1 { font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 0 2.4vw; letter-spacing: .02em; }
+  #err { margin-left: auto; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); max-width: 50vw; text-align: right; }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2.4vw calc(3 * var(--u)); }
+  section { border-radius: calc(2.6 * var(--u)); padding: calc(2.2 * var(--u)) 2.4vw calc(2.6 * var(--u)); margin-bottom: calc(2.2 * var(--u));
+            background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); }
+  h2 { font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 calc(1.8 * var(--u)); letter-spacing: .03em; }
+  h2 b { color: var(--ink); font-weight: 500; }
+  .row { display: flex; flex-wrap: wrap; margin: 0 -.6vw; }
+  .opt { flex: 1 1 0; min-width: 12vw; height: calc(12 * var(--u)); margin: 0 .6vw; border-radius: calc(2 * var(--u)); display: flex; flex-direction: column;
+         align-items: center; justify-content: center; background: rgba(255,255,255,.05); border: 1px solid var(--line);
+         font: 500 calc(4.4 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
+  .opt small { font: calc(2.1 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.3 * var(--u)); }
+  .opt[aria-pressed="true"] { background: rgba(0,184,252,.18); border-color: rgba(0,184,252,.6); color: #8BE0FF; }
+  .opt[aria-pressed="true"] small { color: #8BE0FF; }
+  .opt:active { transform: scale(.96); }
+  .opt.small { height: calc(9 * var(--u)); font-size: calc(3.4 * var(--u)); }
+
+  .light { display: flex; align-items: center; }
+  .light + .light { margin-top: calc(2 * var(--u)); }
+  .light .name { font: 500 calc(2.6 * var(--u)) var(--cond); width: 16vw; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .light .pct { font: 500 calc(3.2 * var(--u)) var(--cond); width: 9vw; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+  .light .opt { flex: none; width: 14vw; min-width: 0; height: calc(8 * var(--u)); font-size: calc(2.6 * var(--u)); margin: 0 0 0 1.6vw; }
+  input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: calc(8 * var(--u)); background: none; margin: 0 1.6vw; }
+  input[type=range]::-webkit-slider-runnable-track { height: calc(1.6 * var(--u)); border-radius: calc(.8 * var(--u));
+    background: linear-gradient(90deg, var(--acc) var(--p, 0%), rgba(255,255,255,.08) var(--p, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); margin-top: calc(-1.9 * var(--u));
+    border-radius: 50%; background: var(--ink); box-shadow: 0 calc(.4 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.5); }
+  .empty { color: var(--dim); font: calc(2.6 * var(--u)) var(--cond); margin: calc(4 * var(--u)) 0; }
+  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+  @media (orientation: portrait) {   /* phone: vw columns get too narrow for the light row */
+    .light .name { width: 20vw; }
+    .light .pct { width: 14vw; }
+    .light .opt { width: auto; padding: 0 calc(2 * var(--u)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" aria-label="common.back_deck">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>common.back
+  </button>
+  <h1>Logitech G HUB</h1>
+  <span id="err" role="status"></span>
+</header>
+<main id="main" aria-live="polite"></main>
+
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+var POLL_MS = 3000, IDLE_MS = 90000;
+var lastTouch = Date.now(), fails = 0, busy = false, dragging = false;
+
+function $(id) { return document.getElementById(id); }
+function home() { location.replace("/"); }
+function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
+function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function json(r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); }
+
+function post(body) {
+  busy = true;
+  return fetch("/ghub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(json).then(function (st) { $("err").textContent = ""; render(st); })
+    .catch(function (e) { $("err").textContent = t("common.could_not_change", e.message); })
+    .then(function () { busy = false; });
+}
+
+function opts(list, current, unit, key) {
+  return '<div class="row">' + list.map(function (v) {
+    return '<button class="opt' + (unit === "Hz" ? " small" : "") + '" data-k="' + key + '" data-v="' + v + '" aria-pressed="' +
+      (v === current) + '">' + v + "<small>" + unit + "</small></button>";
+  }).join("") + "</div>";
+}
+
+function render(st) {
+  if (dragging) return;   // a poll must not yank the slider from under the finger
+  var h = "", m = st.mouse;
+  if (m) {
+    h += '<section aria-label="DPI"><h2>' + t("ghub.sensitivity") + ' · <b>' + esc(m.name) + "</b></h2>" + opts(m.levels, m.active, "DPI", "dpi") + "</section>";
+    if (m.rates && m.rates.length) h += '<section aria-label="' + t("ghub.polling_rate") + '"><h2>' + t("ghub.polling_rate") + '</h2>' + opts(m.rates, m.rate, "Hz", "rate") + "</section>";
+  }
+  if (st.lights.length) {
+    h += '<section aria-label="' + t("ghub.lighting") + '"><h2>' + t("ghub.lighting") + '</h2>' + st.lights.map(function (l) {
+      var off = l.brightness === 0;
+      return '<div class="light"><span class="name">' + esc(l.name) + '</span>' +
+        '<input type="range" min="0" max="100" step="5" value="' + l.brightness + '" data-id="' + esc(l.id) +
+        '" style="--p:' + l.brightness + '%" aria-label="' + esc(t("ghub.brightness", l.name)) + '">' +
+        '<span class="pct">' + l.brightness + '%</span>' +
+        '<button class="opt" data-id="' + esc(l.id) + '" data-to="' + (off ? 100 : 0) + '">' + (off ? t("ghub.turn_on") : t("ghub.turn_off")) + "</button></div>";
+    }).join("") + "</section>";
+  }
+  if (!h) h = '<p class="empty">' + t("ghub.no_devices") + "</p>";
+  $("main").innerHTML = h;
+}
+
+$("main").addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (!b || busy) return;
+  buzz();
+  if (b.dataset.k) {
+    [].forEach.call(b.parentNode.children, function (x) { x.setAttribute("aria-pressed", x === b); });
+    var body = {}; body[b.dataset.k] = +b.dataset.v; post(body);
+  } else if (b.dataset.id) post({ id: b.dataset.id, brightness: +b.dataset.to });
+});
+$("main").addEventListener("input", function (e) {
+  var r = e.target; dragging = true;
+  r.style.setProperty("--p", r.value + "%");
+  r.parentNode.querySelector(".pct").textContent = r.value + "%";
+});
+$("main").addEventListener("change", function (e) {
+  dragging = false; post({ id: e.target.dataset.id, brightness: +e.target.value });
+});
+
+function poll() {
+  if (!busy && !dragging) fetch("/ghub").then(json).then(function (st) { fails = 0; $("err").textContent = ""; render(st); })
+    .catch(function (e) {
+      $("err").textContent = e.message;
+      if (e instanceof TypeError && ++fails >= 3) home();     // PC gone (not just G HUB closed)
+    });
+  if (Date.now() - lastTouch > IDLE_MS) home();
+}
+
+$("back").addEventListener("click", function () { buzz(); home(); });
+document.addEventListener("pointerdown", function () { lastTouch = Date.now(); }, true);
+poll(); setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>

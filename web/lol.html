@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>League of Legends</title>
+<!-- Tablet screen (WebView 79, weak GPU): no ?. / ??, no flex gap, no animations; sections are only rebuilt when
+     their content changes, countdowns update text in place. Data: GET /lol (src/lol.rs), icons via /lol/dd/. -->
+<style>
+  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
+          --dim: #8C96A3; --acc: #5AA9FF; --gold: #E8C26A; --ok: #4CD38A; --danger: #FF6B5E;
+          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column;
+         background: radial-gradient(80% 60% at 100% -10%, rgba(232,194,106,.08) 0%, transparent 60%), var(--bg); }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:focus-visible { box-shadow: 0 0 0 2px var(--acc); }
+  img { display: block; }
+  .card { background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); border-radius: calc(2 * var(--u)); }
+  h2 { font: 500 calc(2.2 * var(--u)) var(--cond); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 calc(1 * var(--u)); }
+
+  header { display: flex; align-items: center; height: calc(10 * var(--u)); padding: 0 1.6vw; flex: none; }
+  #back { display: flex; align-items: center; height: calc(7 * var(--u)); padding: 0 calc(2.4 * var(--u)) 0 calc(1.6 * var(--u)); font: 500 calc(2.6 * var(--u)) var(--cond); }
+  #back svg { width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); margin-right: calc(.8 * var(--u)); }
+  #back:active { transform: scale(.96); }
+  #me { display: flex; align-items: center; margin-left: 1.6vw; min-width: 0; }
+  #me img { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border-radius: calc(1.4 * var(--u)); margin-right: 1.2vw; }
+  #me b { font: 500 calc(3.4 * var(--u)) var(--cond); white-space: nowrap; }
+  #me span { font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin-left: 1vw; white-space: nowrap; }
+  .stat { margin-left: 2vw; font: 500 calc(3 * var(--u)) var(--cond); white-space: nowrap; }
+  .stat small { font-size: calc(2 * var(--u)); color: var(--dim); margin-right: .5vw; text-transform: uppercase; letter-spacing: .06em; }
+  #gold { color: var(--gold); }
+  #clock { margin-left: auto; font: 500 calc(3.6 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
+
+  main { flex: 1; display: flex; padding: 0 1.2vw calc(1.6 * var(--u)); min-height: 0; }
+  #left { flex: 1.25; display: flex; flex-direction: column; min-width: 0; margin-right: 1.2vw; }
+  #right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  section { padding: calc(1.6 * var(--u)) 1.4vw; margin-bottom: calc(1.4 * var(--u)); }
+  section:last-child { margin-bottom: 0; }
+
+  /* build */
+  .row { display: flex; align-items: center; margin-bottom: calc(1 * var(--u)); }
+  .row:last-child { margin-bottom: 0; }
+  .row label { width: 9vw; flex: none; font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
+  .it { position: relative; margin-right: .8vw; border-radius: calc(1 * var(--u)); border: 2px solid transparent; }
+  .it img { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); border-radius: calc(.8 * var(--u)); }
+  .core .it img { width: calc(8.6 * var(--u)); height: calc(8.6 * var(--u)); border-radius: calc(1.2 * var(--u)); }
+  .it.have img { opacity: .35; }
+  .it.have::after { content: "✓"; position: absolute; right: calc(-.6 * var(--u)); bottom: calc(-.6 * var(--u)); width: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 50%;
+                    background: var(--ok); color: #07090C; font: 700 calc(2 * var(--u))/calc(3 * var(--u)) sans-serif; text-align: center; }
+  .it.next { border-color: var(--gold); box-shadow: 0 0 calc(2 * var(--u)) rgba(232,194,106,.45); }
+  #need { font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--gold); margin-top: calc(1.2 * var(--u)); min-height: calc(3 * var(--u)); }
+  #need.buy { color: var(--ok); }
+  #buildwarn { font: calc(2.1 * var(--u)) var(--cond); color: var(--danger); }
+  #buildwarn.hint { color: var(--dim); }
+  .row b { font: 500 calc(2.8 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
+  .row .ahead { color: var(--danger); }
+  .row .behind { color: var(--ok); }
+
+  /* skills */
+  #skills { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .abil { display: flex; }
+  .ab { flex: 1; display: flex; flex-direction: column; align-items: center; padding: calc(1.2 * var(--u)) 0; margin-right: .8vw; border-radius: calc(1.6 * var(--u));
+        border: 2px solid transparent; }
+  .ab:last-child { margin-right: 0; }
+  .ab img { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: calc(1.4 * var(--u)); }
+  .ab b { font: 700 calc(2.6 * var(--u)) var(--cond); margin-top: calc(.6 * var(--u)); }
+  .pips { display: flex; margin-top: calc(.6 * var(--u)); }
+  .pip { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); border-radius: 50%; margin: 0 calc(.25 * var(--u)); background: rgba(255,255,255,.12); }
+  .pip.on { background: var(--acc); }
+  .ab.up { border-color: var(--gold); background: rgba(232,194,106,.1); }
+  .ab.up b { color: var(--gold); }
+  #levelup { font: 700 calc(4.4 * var(--u)) var(--cond); color: var(--gold); text-align: center; margin: calc(1 * var(--u)) 0 0; min-height: calc(5 * var(--u)); }
+  .order { display: flex; margin-top: auto; padding-top: calc(1 * var(--u)); }
+  .o { flex: 1; text-align: center; font: 500 calc(2.2 * var(--u))/calc(4 * var(--u)) var(--cond); border-radius: calc(.8 * var(--u)); margin-right: .3vw; background: rgba(255,255,255,.05); color: var(--dim); }
+  .o:last-child { margin-right: 0; }
+  .o.done { background: none; color: rgba(140,150,163,.45); }
+  .o.now { background: var(--gold); color: #07090C; font-weight: 700; }
+  .o.r { color: var(--acc); }
+  #ordernote { font: calc(1.9 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.8 * var(--u)); }
+
+  /* objectives */
+  #obj { display: flex; flex-wrap: wrap; }
+  .ob { flex: 1 1 30%; margin: 0 .6vw calc(.6 * var(--u)) 0; padding: calc(.8 * var(--u)) 1vw; border-radius: calc(1.2 * var(--u)); background: rgba(255,255,255,.04); }
+  .ob span { display: block; font: calc(1.9 * var(--u)) var(--cond); color: var(--dim); }
+  .ob b { font: 500 calc(3.4 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
+  .ob.up b { color: var(--ok); }
+
+  /* enemies */
+  #enemies { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #elist { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .en { display: flex; align-items: center; }
+  .champ { position: relative; flex: none; }
+  .champ img { width: calc(7.4 * var(--u)); height: calc(7.4 * var(--u)); border-radius: calc(1.2 * var(--u)); }
+  .champ i { position: absolute; left: 0; bottom: 0; font: 700 calc(1.8 * var(--u)) var(--cond); font-style: normal; background: #000c; padding: 0 calc(.5 * var(--u)); border-radius: 0 calc(.8 * var(--u)) 0 calc(1.2 * var(--u)); }
+  .dead .champ img { filter: grayscale(1) brightness(.5); }
+  .dead .champ em { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+                    font: 700 calc(3 * var(--u)) var(--cond); font-style: normal; color: var(--danger); }
+  .who { width: 7.4vw; margin-left: .8vw; flex: none; overflow: hidden; }
+  .who b { display: block; font: 500 calc(2.2 * var(--u)) var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who span { font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
+  .who .rival { color: var(--gold); }
+  .vs { flex: none; width: 6.6vw; margin-left: .6vw; text-align: right; font-variant-numeric: tabular-nums; }
+  .vs b { display: block; font: 500 calc(2.4 * var(--u)) var(--cond); }
+  .vs span { font: calc(1.9 * var(--u)) var(--cond); }
+  .vs .ahead { color: var(--danger); }
+  .vs .behind { color: var(--ok); }
+  .en.fed .champ img { box-shadow: 0 0 0 3px var(--danger); }
+  .items { display: flex; margin-left: .9vw; min-width: 0; }
+  .items img { width: calc(4.2 * var(--u)); height: calc(4.2 * var(--u)); border-radius: calc(.6 * var(--u)); margin-right: .3vw; }
+
+  #wait { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; font: 500 calc(3.4 * var(--u)) var(--cond); color: var(--dim); }
+  #wait small { font-size: calc(2.4 * var(--u)); margin-top: calc(1.4 * var(--u)); }
+  body.waiting main { display: none; }
+  body.waiting #wait { display: flex; }
+  #err { font: calc(2 * var(--u)) var(--cond); color: var(--danger); margin-left: 1.6vw; }
+  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+</style>
+</head>
+<body class="waiting">
+<header>
+  <button id="back" class="card" aria-label="common.back_deck">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>lol.back_deck
+  </button>
+  <div id="me"></div>
+  <div class="stat" id="gold"></div>
+  <div class="stat" id="kda"></div>
+  <div class="stat" id="cs"></div>
+  <span id="err" role="status"></span>
+  <div id="clock" aria-label="lol.game_time"></div>
+</header>
+<div id="wait">lol.waiting_league_legends<small>lol.opens_itself_when</small></div>
+<main>
+  <div id="left">
+    <section class="card" aria-label="lol.build"><h2 id="buildtitle">lol.build</h2><div id="build"></div><div id="need" role="status"></div><div id="buildwarn"></div></section>
+    <section class="card" id="skills" aria-label="lol.abilities"><h2>lol.abilities</h2>
+      <div class="abil" id="abil"></div><div id="levelup" role="status" aria-live="assertive"></div>
+      <div class="order" id="order"></div><div id="ordernote"></div></section>
+  </div>
+  <div id="right">
+    <section class="card" aria-label="lol.objectives"><h2>lol.objectives</h2><div id="obj"></div></section>
+    <section class="card" id="enemies" aria-label="lol.enemy_team"><h2>lol.enemies_item_gold</h2><div id="elist"></div></section>
+  </div>
+</main>
+
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+var POLL_MS = 1000, DD_LANG = LANG === "es" ? "es_ES" : "en_US";   // Data Dragon locale for item/champion names
+// ponytail: map timings as of 2025 (dragon 5:00 then every 5 min, elder 6 min, baron 20:00 then 6 min, inhibitors 5 min).
+// If Riot moves them, change these numbers.
+var DRAGON_FIRST = 300, DRAGON_RESPAWN = 300, ELDER_RESPAWN = 360, BARON_FIRST = 1200, BARON_RESPAWN = 360, INHIB_RESPAWN = 300;
+var LANES = { L1: "top", C1: "mid", R1: "bot" };
+
+var ver = "", ITEMS = null, CHAMPS = null, mine = null, mineId = "";
+var clockBase = 0, clockAt = 0, last = null, misses = 0, everGame = false;
+var drawn = {};        // element id -> last html, so unchanged sections are not rebuilt (no image flicker)
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function buzz() { if (navigator.vibrate) navigator.vibrate(10); }
+function mmss(t) { t = Math.max(0, Math.ceil(t)); var m = Math.floor(t / 60), s = t % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+function gameNow() { return clockBase + (Date.now() - clockAt) / 1000; }
+function set(id, html) { if (drawn[id] !== html) { drawn[id] = html; $(id).innerHTML = html; } }
+function dd(p) { return "/lol/dd/cdn/" + ver + "/" + p; }
+function img(src, alt, cls) { return '<img src="' + src + '" alt="' + esc(alt) + '"' + (cls ? ' class="' + cls + '"' : "") + ' onerror="this.style.visibility=\'hidden\'">'; }
+function getJSON(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }); }
+
+// --- Data Dragon, once per game ----------------------------------------------
+function loadStatic() {
+  return Promise.all([
+    getJSON(dd("data/" + DD_LANG + "/item.json")), getJSON(dd("data/" + DD_LANG + "/champion.json"))
+  ]).then(function (r) {
+    ITEMS = r[0].data; CHAMPS = {};
+    Object.keys(r[1].data).forEach(function (id) { CHAMPS[id.toLowerCase()] = r[1].data[id]; });
+  });
+}
+/** "game_character_displayname_FiddleSticks" -> Data Dragon id "Fiddlesticks" */
+function champOf(p) {
+  var raw = String(p.rawChampionName || "").split("_").pop().toLowerCase();
+  var c = CHAMPS && CHAMPS[raw];
+  return c ? c.id : raw;
+}
+function champName(p) { var c = CHAMPS && CHAMPS[champOf(p).toLowerCase()]; return c ? c.name : p.championName; }
+function loadMine(id) {
+  mineId = id;
+  getJSON(dd("data/" + DD_LANG + "/champion/" + id + ".json")).then(function (j) { mine = j.data[id]; drawn = {}; render(); })
+    .catch(function () { mine = null; });
+}
+
+// --- helpers on the live data --------------------------------------------------
+function meOf(g) {
+  var a = g.activePlayer, ps = g.allPlayers || [];
+  for (var i = 0; i < ps.length; i++) if (a.riotId && ps[i].riotId === a.riotId) return ps[i];
+  for (i = 0; i < ps.length; i++) if (ps[i].summonerName === a.summonerName) return ps[i];
+  return ps[0];
+}
+function owned(p) { var inv = {}; (p.items || []).forEach(function (it) { inv[it.itemID] = (inv[it.itemID] || 0) + 1; }); return inv; }
+/** Gold still to pay for item id, counting components already in the inventory (each used once). */
+function need(id, inv) {
+  var it = ITEMS && ITEMS[id]; if (!it) return 0;
+  if (inv[id] > 0) { inv[id]--; return 0; }
+  var g = it.gold.base;
+  (it.from || []).forEach(function (c) { g += need(c, inv); });
+  return g;
+}
+/** Can the ability at index i (Q W E R) take one more point at champion level lvl? */
+function canLevel(i, ranks, lvl) {
+  if (i === 3) return ranks[3] < 3 && lvl >= [6, 11, 16][ranks[3]];
+  return ranks[i] < 5 && lvl >= 2 * ranks[i] + 1;
+}
+
+// --- rendering ------------------------------------------------------------------
+function render() {
+  var d = last; if (!d || !d.game || !ITEMS) return;
+  var g = d.game, me = meOf(g), ap = g.activePlayer, lvl = ap.level, sc = me.scores || {};
+  var mins = Math.max(1, g.gameData.gameTime / 60);
+  set("me", img(dd("img/champion/" + champOf(me) + ".png"), champName(me)) + "<b>" + esc(champName(me)) + "</b><span>" + t("lol.level", lvl) + "</span>");
+  set("gold", "<small>" + t("lol.gold") + "</small>" + Math.floor(ap.currentGold));
+  set("kda", "<small>KDA</small>" + sc.kills + "/" + sc.deaths + "/" + sc.assists);
+  set("cs", "<small>CS</small>" + sc.creepScore + " <small>(" + (sc.creepScore / mins).toFixed(1) + "/min)</small>");
+  renderBuild(d, me, ap);
+  renderSkills(d, ap);
+  renderEnemies(g, me);
+}
+
+/** The item set for this champion and map: one tagged with the champion (Blitz, Mobalytics, U.GG, OP.GG, your own…)
+ *  wins; otherwise an untagged one (iTero's, or "all champions"), iTero's first. Later sets in the file win ties.
+ *  ponytail: newest-by-position, the file has no dates per set. */
+function pickSet(sets, champKey, map) {
+  var tagged = null, loose = null;
+  (sets || []).forEach(function (s) {
+    if (!s || !(s.blocks || []).length) return;
+    var maps = s.associatedMaps || [], champs = s.associatedChampions || [];
+    if (maps.length && maps.indexOf(map) < 0) return;
+    if (champs.length) { if (champs.indexOf(champKey) >= 0) tagged = s; }
+    else if (!loose || /^iTero/.test(s.title) || !/^iTero/.test(loose.title)) loose = s;
+  });
+  return tagged || loose;
+}
+
+function renderBuild(d, me, ap) {
+  var c = CHAMPS && CHAMPS[champOf(me).toLowerCase()];
+  var set_ = pickSet(d.sets, c ? +c.key : -1, d.game.gameData.mapNumber), html = "", nextId = null;
+  set("buildtitle", set_ ? "Build · " + esc(set_.title) : t("lol.your_gold"));
+  if (!set_) { renderNoBuild(me, ap); return; }
+  var inv = owned(me);
+  (set_.blocks || []).forEach(function (b) {
+    if (/potion|pocion|poción/i.test(b.type)) return;     // consumables: noise during the game
+    var core = /item build/i.test(b.type) || /build/i.test(b.type) && !/alternat|start/i.test(b.type);
+    var label = /start/i.test(b.type) ? t("lol.start") : core ? t("lol.build") : /alternat/i.test(b.type) ? t("lol.options") : b.type;
+    html += '<div class="row' + (core ? " core" : "") + '"><label>' + esc(label) + "</label>";
+    (b.items || []).forEach(function (x) {
+      var have = !!inv[x.id], cls = "it" + (have ? " have" : "");
+      if (core && !have && !nextId) { nextId = x.id; cls += " next"; }
+      var name = ITEMS[x.id] ? ITEMS[x.id].name : x.id;
+      html += '<div class="' + cls + '">' + img(dd("img/item/" + x.id + ".png"), have ? t("lol.owned", name) : name) + "</div>";
+    });
+    html += "</div>";
+  });
+  set("build", html);
+  var el = $("need");
+  if (nextId && ITEMS[nextId]) {
+    var left = need(nextId, owned(me)), gold = Math.floor(ap.currentGold);
+    el.className = gold >= left ? "buy" : "";
+    el.textContent = gold >= left ? t("lol.next_you_can", ITEMS[nextId].name, left)
+                                   : t("lol.next_gold_go", ITEMS[nextId].name, left - gold);
+  } else el.textContent = nextId ? "" : t("lol.build_complete");
+  // An untagged set (iTero's) is whatever was imported last: if it predates this match by a lot, it may be another champion's.
+  var old = !(set_.associatedChampions || []).length && d.build_age != null && d.build_age > d.game.gameData.gameTime + 900;
+  $("buildwarn").className = "";
+  $("buildwarn").textContent = old ? t("lol.careful_build_comes", Math.round(d.build_age / 3600)) : "";
+}
+
+/** No build imported: the gold side of the match still matters. What you carry, what it is worth and how you
+ *  stand against your lane rival and the enemy team. */
+function renderNoBuild(me, ap) {
+  var g = last.game, mine_ = itemGold(me), items = "", rival = null, ens = 0, n = 0;
+  (me.items || []).forEach(function (it) { if (it.slot < 6) items += '<div class="it">' + img(dd("img/item/" + it.itemID + ".png"), it.displayName) + "</div>"; });
+  (g.allPlayers || []).forEach(function (p) {
+    if (p.team === me.team) return;
+    ens += itemGold(p); n++;
+    if (me.position && p.position === me.position) rival = p;
+  });
+  var html = '<div class="row core"><label>' + t("lol.items") + "</label>" + (items || t("lol.empty_inventory")) + "</div>" +
+    '<div class="row"><label>' + t("lol.in_items") + "</label><b>" + kg(mine_) + "</b></div>";
+  if (rival) html += '<div class="row"><label>' + t("lol.vs_rival") + '</label><b class="' + (itemGold(rival) > mine_ ? "ahead" : "behind") + '">' +
+    signed(mine_ - itemGold(rival), kg) + "</b>&nbsp;" + esc(champName(rival)) + "</div>";
+  if (n) html += '<div class="row"><label>' + t("lol.vs_average") + '</label><b class="' + (ens / n > mine_ ? "ahead" : "behind") + '">' + signed(mine_ - ens / n, kg) + "</b>&nbsp;" + t("lol.against_average_enemy") + "</div>";
+  set("build", html);
+  var el = $("need"); el.className = ""; el.textContent = t("lol.gold_spend", Math.floor(ap.currentGold));
+  $("buildwarn").className = "hint";
+  $("buildwarn").textContent = t("lol.no_build_imported");
+}
+
+function renderSkills(d, ap) {
+  var keys = ["Q", "W", "E", "R"], ab = ap.abilities, lvl = ap.level;
+  var ranks = keys.map(function (k) { return (ab[k] && ab[k].abilityLevel) || 0; });
+  var spent = ranks[0] + ranks[1] + ranks[2] + ranks[3], points = lvl - spent;
+  var order = d.skills || "", pick = -1;
+  if (points > 0) {
+    pick = keys.indexOf(order.charAt(spent));
+    if (pick < 0 || !canLevel(pick, ranks, lvl)) pick = canLevel(3, ranks, lvl) ? 3 : -1;   // no saved pick: R when it is up
+  }
+  var html = "";
+  keys.forEach(function (k, i) {
+    var icon = mine ? dd("img/spell/" + mine.spells[i].image.full) : "", name = ab[k] ? ab[k].displayName : k, pips = "";
+    for (var p = 0; p < (i === 3 ? 3 : 5); p++) pips += '<span class="pip' + (p < ranks[i] ? " on" : "") + '"></span>';
+    html += '<div class="ab' + (i === pick ? " up" : "") + '">' + (icon ? img(icon, name) : "") + "<b>" + k + "</b><div class=\"pips\">" + pips + "</div></div>";
+  });
+  set("abil", html);
+  $("levelup").textContent = pick >= 0 ? t("lol.level_up", keys[pick]) + (ab[keys[pick]] ? " · " + ab[keys[pick]].displayName : "")
+    : points > 1 ? t("lol.skill_points", points) : points > 0 ? t("lol.one_skill_point") : "";
+  var row = "";
+  for (var n = 0; n < 18; n++) {
+    var c = order.charAt(n) || "·";
+    row += '<span class="o' + (n < spent ? " done" : n === spent && points > 0 ? " now" : "") + (c === "R" ? " r" : "") + '">' + c + "</span>";
+  }
+  set("order", row);
+  $("ordernote").textContent = order.length > spent ? t("lol.order_from_last")
+    : t("lol.no_saved_order");
+}
+
+function teamOf(g, name) {
+  var ps = g.allPlayers || [];
+  for (var i = 0; i < ps.length; i++) if (ps[i].riotIdGameName === name || ps[i].summonerName === name || ps[i].riotId === name) return ps[i].team;
+  return null;
+}
+
+/** Countdowns from the event feed: label -> game time it is back (0 = up now). */
+function objectives(g, me) {
+  var ev = (g.events && g.events.Events) || [], out = [], drakes = {}, dragonAt = DRAGON_FIRST, elder = false, baronAt = BARON_FIRST, inhibs = {};
+  ev.forEach(function (e) {
+    if (e.EventName === "DragonKill") {
+      var t = teamOf(g, e.KillerName); if (t) drakes[t] = (drakes[t] || 0) + 1;
+      elder = e.DragonType === "Elder" || drakes[t] >= 4;
+      dragonAt = e.EventTime + (elder ? ELDER_RESPAWN : DRAGON_RESPAWN);
+    } else if (e.EventName === "BaronKill") baronAt = e.EventTime + BARON_RESPAWN;
+    else if (e.EventName === "InhibKilled") inhibs[e.InhibKilled] = e.EventTime + INHIB_RESPAWN;
+    else if (e.EventName === "InhibRespawned") delete inhibs[e.InhibRespawned];
+  });
+  if (g.gameData.mapNumber === 11) {
+    out.push([elder ? t("lol.elder_dragon") : t("lol.dragon"), dragonAt]);
+    out.push([t("lol.baron"), baronAt]);
+  }
+  Object.keys(inhibs).forEach(function (k) {
+    var m = /Barracks_T(\d)_([LCR]1)/.exec(k), side = m && (m[1] === "1" ? "ORDER" : "CHAOS");
+    var lane = m ? LANES[m[2]] : "";
+    out.push([side ? t(side === me.team ? "lol.inhib_yours" : "lol.inhib_theirs", lane) : t("lol.inhib", lane), inhibs[k]]);
+  });
+  return out;
+}
+
+function renderObjectives() {
+  var g = last && last.game; if (!g) return;
+  var now = gameNow(), html = "";
+  objectives(g, meOf(g)).forEach(function (o) {
+    var left = o[1] - now;
+    html += '<div class="ob' + (left <= 0 ? " up" : "") + '"><span>' + esc(o[0]) + "</span><b>" + (left <= 0 ? t("lol.alive") : mmss(left)) + "</b></div>";
+  });
+  set("obj", html || '<div class="ob"><span>' + t("lol.no_objectives_map") + "</span></div>");
+}
+
+/** Shop value of what a player carries: the same number the in-game scoreboard lets you compare by eye. */
+function itemGold(p) {
+  var g = 0;
+  (p.items || []).forEach(function (it) { var x = ITEMS[it.itemID]; if (x) g += x.gold.total * (it.count || 1); });
+  return g;
+}
+function kg(n) { return (n / 1000).toFixed(1) + "k"; }
+function signed(n, f) { return (n > 0 ? "+" : n < 0 ? "−" : "±") + f(Math.abs(n)); }
+
+/** Per enemy: item gold and CS against yours (red = ahead of you), lane rival tagged, the richest one ringed. */
+function renderEnemies(g, me) {
+  var html = "", mySc = me.scores || {}, myGold = itemGold(me), ens = [], top = 0;
+  (g.allPlayers || []).forEach(function (p) { if (p.team !== me.team) { ens.push(p); top = Math.max(top, itemGold(p)); } });
+  ens.forEach(function (p) {
+    var sc = p.scores || {}, gold = itemGold(p), dg = gold - myGold, dcs = sc.creepScore - mySc.creepScore, items = "";
+    var rival = me.position && p.position === me.position;
+    (p.items || []).forEach(function (it) { if (it.slot < 6) items += img(dd("img/item/" + it.itemID + ".png"), it.displayName); });
+    html += '<div class="en' + (p.isDead ? " dead" : "") + (gold === top && top > myGold ? " fed" : "") + '"><div class="champ">' +
+      img(dd("img/champion/" + champOf(p) + ".png"), champName(p)) +
+      "<i>" + p.level + "</i>" + (p.isDead ? "<em>" + Math.ceil(p.respawnTimer) + "</em>" : "") + "</div>" +
+      '<div class="who"><b>' + esc(champName(p)) + "</b><span>" + sc.kills + "/" + sc.deaths + "/" + sc.assists +
+      (rival ? ' <span class="rival">· ' + t("lol.rival") + "</span>" : "") + "</span></div>" +
+      '<div class="vs" aria-label="' + esc(t("lol.item_gold_cs", kg(gold), sc.creepScore)) + '"><b>' + kg(gold) + '</b><span class="' + (dg > 0 ? "ahead" : "behind") + '">' + signed(dg, kg) + "</span></div>" +
+      '<div class="vs"><b>' + sc.creepScore + ' cs</b><span class="' + (dcs > 0 ? "ahead" : "behind") + '">' + signed(dcs, String) + "</span></div>" +
+      '<div class="items">' + items + "</div></div>";
+  });
+  set("elist", html);
+}
+
+// --- loop -------------------------------------------------------------------------
+function poll() {
+  getJSON("/lol").then(function (d) {
+    $("err").textContent = "";
+    if (!d.game) {
+      if (++misses >= 5 && everGame) location.replace("/");   // match over: back to the deck
+      if (!everGame) document.body.className = "waiting";
+      return;
+    }
+    misses = 0;
+    if (!d.ver) { $("err").textContent = t("lol.pc_cannot_reach"); return; }
+    var first = !everGame || ver !== d.ver;
+    everGame = true; document.body.className = "";
+    clockBase = d.game.gameData.gameTime; clockAt = Date.now();
+    last = d;
+    if (first) { ver = d.ver; ITEMS = null; loadStatic().then(render).catch(function (e) { $("err").textContent = t("lol.no_data_from", e.message); ver = ""; }); }
+    var id = ITEMS ? champOf(meOf(d.game)) : "";
+    if (id && id !== mineId) loadMine(id);
+    render();
+  }).catch(function (e) { $("err").textContent = t("common.no_connection_pc"); if (++misses >= 5) location.replace("/"); });
+}
+
+setInterval(function () {
+  if (!everGame) return;
+  $("clock").textContent = mmss(gameNow());
+  renderObjectives();
+}, 1000);
+$("back").addEventListener("click", function () { buzz(); location.replace("/#nolol"); });
+poll(); setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>

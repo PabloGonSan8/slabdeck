@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">slabdeck</title>
+  <desc id="desc">Una tablet Android vieja se convierte en un panel de control por USB para un PC Windows.</desc>
+  <defs>
+    <radialGradient id="glow" cx="18%" cy="0%" r="80%">
+      <stop offset="0%" stop-color="#5AA9FF" stop-opacity=".22"/>
+      <stop offset="55%" stop-color="#B08CFF" stop-opacity=".07"/>
+      <stop offset="100%" stop-color="#07090C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#232B36"/>
+      <stop offset="100%" stop-color="#161C24"/>
+    </linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5AA9FF"/>
+      <stop offset="100%" stop-color="#B08CFF"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="360" fill="#07090C"/>
+  <rect width="1200" height="360" fill="url(#glow)"/>
+  <g opacity=".35" stroke="#26303D" stroke-width="1">
+    <path d="M0 60h1200M0 120h1200M0 180h1200M0 240h1200M0 300h1200"/>
+    <path d="M60 0v360M120 0v360M180 0v360M240 0v360M300 0v360M360 0v360M420 0v360M480 0v360M540 0v360M600 0v360M660 0v360M720 0v360M780 0v360M840 0v360M900 0v360M960 0v360M1020 0v360M1080 0v360M1140 0v360"/>
+  </g>
+
+  <g font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <g transform="translate(64 54)">
+      <rect x="0" y="0" width="202" height="30" rx="15" fill="#121923" stroke="#26303D"/>
+      <text x="16" y="20" font-size="12.5" letter-spacing="1.1" fill="#8C96A3">ANDROID + RUST · MIT</text>
+      <circle cx="204" cy="15" r="4" fill="#4CC38A"/>
+    </g>
+
+    <text x="64" y="154" font-size="50" font-weight="650" fill="#F1F4F8" letter-spacing="-.6">slabdeck</text>
+    <text x="64" y="202" font-size="21" fill="#C9D1DC">Una tablet Android vieja. Un cable USB.</text>
+    <text x="64" y="234" font-size="21" fill="#C9D1DC">Tu nuevo Stream Deck.</text>
+
+    <g transform="translate(64 270)" font-size="13.5" fill="#8C96A3">
+      <rect x="0" y="0" width="152" height="32" rx="16" fill="#0F151D" stroke="#26303D"/>
+      <text x="16" y="21" fill="#5AA9FF">●</text><text x="32" y="21">Solo USB</text>
+      <rect x="164" y="0" width="168" height="32" rx="16" fill="#0F151D" stroke="#26303D"/>
+      <text x="180" y="21" fill="#FFC53D">●</text><text x="196" y="21">Sin cuentas</text>
+      <rect x="344" y="0" width="150" height="32" rx="16" fill="#0F151D" stroke="#26303D"/>
+      <text x="360" y="21" fill="#4CC38A">●</text><text x="376" y="21">Gratis</text>
+    </g>
+  </g>
+
+  <g transform="translate(742 46)" filter="url(#soft)">
+    <rect x="0" y="0" width="406" height="268" rx="26" fill="#0B0F14" stroke="#2E3948" stroke-width="2"/>
+    <rect x="10" y="10" width="386" height="248" rx="19" fill="#07090C"/>
+    <text x="30" y="42" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="27" font-weight="300" fill="#F1F4F8">16:36</text>
+    <text x="108" y="40" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="11" fill="#8C96A3">Madrid · 13° despejado</text>
+    <rect x="214" y="24" width="160" height="24" rx="12" fill="#121923" stroke="#26303D"/>
+    <rect x="218" y="28" width="44" height="16" rx="8" fill="#2A3340"/>
+    <text x="231" y="40" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="9" fill="#F1F4F8">Principal</text>
+    <text x="273" y="40" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="9" fill="#8C96A3">Apps</text>
+    <text x="308" y="40" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="9" fill="#8C96A3">Sistema</text>
+
+    <g transform="translate(24 62)">
+      <g fill="url(#cap)" stroke="#2A3543">
+        <rect width="80" height="54" rx="10"/><rect x="92" width="80" height="54" rx="10"/><rect x="184" width="80" height="54" rx="10"/><rect x="276" width="80" height="54" rx="10"/>
+        <rect y="66" width="80" height="54" rx="10"/><rect x="92" y="66" width="80" height="54" rx="10"/><rect x="184" y="66" width="80" height="54" rx="10"/><rect x="276" y="66" width="80" height="54" rx="10"/>
+        <rect y="132" width="80" height="54" rx="10"/><rect x="92" y="132" width="80" height="54" rx="10"/><rect x="184" y="132" width="80" height="54" rx="10"/><rect x="276" y="132" width="80" height="54" rx="10"/>
+      </g>
+      <g fill="none" stroke="#5AA9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 18l-5 5 5 5M63 18l5 5-5 5M35 16v14"/>
+        <path d="M109 16v12l7-7zM201 16v12l12-6zM294 17a7 7 0 107 7"/>
+        <path d="M17 84h12M23 78v12M109 78v14M115 78v14M201 84l12 12M213 84l-12 12M294 84l6 7v7M306 84l-6 7v7"/>
+      </g>
+      <g fill="#FFC53D"><circle cx="351" cy="12" r="3"/><circle cx="350" cy="78" r="3"/><circle cx="351" cy="144" r="3"/></g>
+      <g fill="#4CC38A"><circle cx="9" cy="144" r="3"/><circle cx="101" cy="144" r="3"/></g>
+      <g fill="#FF6B5E"><circle cx="193" cy="144" r="3"/></g>
+    </g>
+
+    <rect x="22" y="228" width="358" height="1" fill="#1D242E"/>
+    <text x="24" y="247" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="10" fill="#8C96A3">Teclas · carpetas · reloj · mezclador · G HUB · LoL</text>
+  </g>
+
+  <g transform="translate(682 168)">
+    <rect x="0" y="0" width="36" height="24" rx="12" fill="url(#pill)" opacity=".9"/>
+    <text x="10" y="46" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="10" fill="#8C96A3">USB</text>
+  </g>
+</svg>

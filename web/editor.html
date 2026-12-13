@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>editor.title</title>
+<style>
+  /* Same materials as the tablet (web/index.html), so a key here looks like the key there. */
+  :root { --bg:#07090C; --panel:#0B0F14; --panel2:#121821; --field:#0A0D12; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+          --ink:#F1F4F8; --dim:#8C96A3; --acc:#5AA9FF; --bad:#FF6B5E; --warn:#FFC53D;
+          --cap:#1D242E; --cap-low:#161C24; --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.3,1.5,.5,1);
+          --cond:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: var(--ink);
+               font: 13.5px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+               background: radial-gradient(70% 60% at 50% -10%, rgba(90,169,255,.07), transparent 60%), var(--bg); }
+  button, input, select { font: inherit; color: inherit; }
+  button { background: rgba(255,255,255,.04); border: 1px solid var(--line2); border-radius: 9px; padding: 7px 13px; cursor: pointer;
+           transition: background-color .15s, border-color .15s, transform .15s var(--spring); }
+  button:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button.primary { background: var(--acc); border-color: transparent; color: #04111F; font-weight: 600;
+                   box-shadow: 0 4px 14px rgba(90,169,255,.25); }
+  button.primary:hover:not(:disabled) { background: #74B8FF; }
+  button.danger { color: var(--bad); }
+  button.danger:hover:not(:disabled) { background: rgba(255,107,94,.1); border-color: rgba(255,107,94,.35); }
+  button:disabled { opacity: .35; cursor: default; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  input, select { background: var(--field); border: 1px solid var(--line2); border-radius: 9px; padding: 7px 10px; min-width: 0;
+                  transition: border-color .15s, box-shadow .15s; }
+  input:hover, select:hover { border-color: rgba(255,255,255,.2); }
+  input:focus, select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(90,169,255,.18); }
+  input[type=color] { padding: 3px; width: 38px; height: 34px; cursor: pointer; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--acc); margin: 0; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.09); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+
+  .app { display: grid; grid-template: auto 1fr / 232px 1fr 380px; height: 100%; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+           border-bottom: 1px solid var(--line); background: rgba(11,15,20,.8); }
+  header h1 { display: flex; align-items: center; gap: 10px; font: 600 15px var(--cond); letter-spacing: .01em; margin: 0; }
+  .logo { display: grid; grid-template-columns: repeat(2, 8px); gap: 3px; }
+  .logo i { width: 8px; height: 8px; border-radius: 2.5px; background: var(--acc); }
+  .logo i:nth-child(2) { background: var(--warn); } .logo i:nth-child(3) { background: #B08CFF; } .logo i:nth-child(4) { background: #4CC38A; }
+  #status { margin-right: auto; margin-left: 14px; display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 12.5px; }
+  #status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4CC38A; box-shadow: 0 0 8px #4CC38A; }
+  #status.dirty { color: var(--warn); }
+  #status.dirty::before { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  nav, aside { background: var(--panel); padding: 16px; overflow: auto; }
+  nav { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  aside { border-left: 1px solid var(--line); }
+  h2 { font: 600 11px var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin: 2px 0 10px; }
+  .pages { list-style: none; margin: 0 0 10px; padding: 0; }
+  .pages button { width: 100%; text-align: left; background: none; border-color: transparent; margin-bottom: 2px; color: var(--dim);
+                  display: flex; justify-content: space-between; align-items: center; }
+  .pages button small { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
+  .pages button:hover { color: var(--ink); }
+  .pages button[aria-current=true], nav .wide[aria-current=true] { background: rgba(90,169,255,.1); border-color: rgba(90,169,255,.25); color: var(--ink); }
+  .over { outline: 2px dashed var(--acc); outline-offset: -2px; }
+  nav .wide, .pages button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav .wide { width: 100%; margin-top: 6px; text-align: left; }
+  .actions .wide2 > * { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+  nav .hint { margin-top: auto; padding-top: 16px; }
+
+  /* main fills the window: the tablet preview takes the leftover height, so nothing scrolls
+     unless the window is so small a key would drop under 72px */
+  main { overflow: auto; padding: 16px 28px 16px; display: flex; flex-direction: column; min-height: 0; }
+  main > * { flex: none; }
+  .crumbs { display: flex; gap: 2px; align-items: center; color: var(--dim); margin-bottom: 14px; flex-wrap: wrap; font-size: 14px; }
+  .crumbs button { background: none; border: 1px solid transparent; padding: 3px 8px; color: var(--dim); }
+  .crumbs button:last-child { color: var(--ink); font-weight: 600; }
+  .bar { display: flex; gap: 10px; align-items: end; margin-bottom: 18px; flex-wrap: wrap; max-width: 960px; }
+  .bar label { display: grid; gap: 5px; font-size: 12px; color: var(--dim); }
+  .bar .push { margin-left: auto; }
+
+  /* the tablet: bezel + screen, keys inside behave like the real ones */
+  main > .tablet { flex: 1 1 0; min-height: 0; display: flex; }
+  .tablet { max-width: 960px; padding: 14px; border-radius: 26px; background: linear-gradient(180deg, #1A1F26, #111419);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(0,0,0,.6), 0 30px 60px -20px rgba(0,0,0,.7); }
+  .screen { flex: 1; display: flex; min-height: 0; overflow: auto; border-radius: 14px; padding: 18px;
+            background: radial-gradient(90% 70% at 0% -10%, rgba(90,169,255,.09) 0%, transparent 60%), var(--bg); }
+  .grid { --row-min: 72px; flex: 1; display: grid; gap: 14px 12px; }
+  .tile { min-height: var(--row-min, 72px); min-width: 0; position: relative; overflow: hidden; border: 0; border-radius: 16px; padding: 14px 14px 12px;
+          display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left;
+          color: var(--c, #C9D1DC); background: linear-gradient(180deg, var(--cap) 0%, var(--cap-low) 100%);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -3px 0 rgba(0,0,0,.32), 0 6px 14px rgba(0,0,0,.35); }
+  .tile:hover:not(.fixed) { background: linear-gradient(180deg, #232B37 0%, #19202A 100%); transform: translateY(-1px); }
+  .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--acc); opacity: 0;
+                 transition: opacity .15s; pointer-events: none; }
+  .tile[aria-pressed=true]::after { opacity: 1; }
+  .tile[aria-pressed=true] { box-shadow: 0 0 0 4px rgba(90,169,255,.18), 0 10px 24px rgba(0,0,0,.45); }
+  .ic { position: relative; width: 48px; height: 48px; border-radius: 13px; flex: none; display: grid; place-items: center; }
+  .ic::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: .14; }
+  .tile.dir .ic { box-shadow: 4px -4px 0 -1px rgba(255,255,255,.06); }
+  .tile svg, .icons svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ic svg { position: relative; width: 26px; height: 26px; }
+  .ic .glyph { position: relative; font-size: 24px; line-height: 1; }
+  .tile .lbl { width: 100%; font: 500 14px/1.2 var(--cond); color: var(--ink); overflow: hidden;
+               display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tile.dir .lbl { padding-right: 20px; }
+  .tile .chev { position: absolute; right: 12px; bottom: 12px; width: 16px; height: 16px; opacity: .55; }
+  .tile .led { position: absolute; top: 14px; right: 14px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .6; }
+  .tile .badge { position: absolute; top: 10px; right: 12px; font-size: 10.5px; color: var(--dim); padding: 2px 7px; border-radius: 99px;
+                 background: rgba(0,0,0,.3); }
+  .tile.dragging { opacity: .3; }
+  .tile.fixed { color: #AEB6C2; background: linear-gradient(180deg, #171D25 0%, #12171E 100%); cursor: default; opacity: .7; }
+  .tile.fixed .lbl { color: var(--dim); }
+  .tile.add { background: none; box-shadow: none; border: 1.5px dashed rgba(255,255,255,.14); color: var(--dim);
+              align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; }
+  .tile.add b { font-size: 26px; font-weight: 300; line-height: 1; }
+  .tile.add:hover { border-color: var(--acc); color: var(--acc); background: rgba(90,169,255,.05); }
+  .hint { font-size: 12px; color: var(--dim); margin: 10px 0 0; }
+  kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); }
+
+  /* inspector */
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .card > h2 { margin-bottom: 10px; }
+  .field { display: grid; gap: 5px; margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > span, .field > label { font-size: 12px; color: var(--dim); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  label.row { cursor: pointer; font-size: 12.5px; }
+  .row > input:not([type=color]):not([type=checkbox]), .row > select { flex: 1; }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 3px; max-height: 108px; overflow: auto; padding: 2px; }
+  .icons button { padding: 0; aspect-ratio: 1; display: grid; place-items: center; background: none; border-color: transparent; color: var(--dim); }
+  .icons button:hover { color: var(--ink); }
+  .icons button[aria-pressed=true] { background: rgba(90,169,255,.14); border-color: rgba(90,169,255,.5); color: var(--acc); }
+  .icons svg { width: 19px; height: 19px; }
+  .field > *, .row > * { min-width: 0; }
+  .swatches { display: flex; gap: 5px; min-width: 0; }
+  .swatches button { flex: 0 1 20px; min-width: 12px; }
+  .swatches button { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .swatches button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel2), 0 0 0 4px var(--ink); }
+  /* step: [n] [type] [tools] on top, the value under it at full width (the aside is narrow) */
+  .step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .step > :nth-child(3) { grid-column: 2 / -1; grid-row: 2; }
+  .step .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: var(--dim);
+             background: rgba(255,255,255,.05); font-variant-numeric: tabular-nums; }
+  .step > * { min-width: 0; }
+  .step .tools { display: flex; gap: 2px; }
+  .step .tools button, .mini { padding: 5px 8px; }
+  .step .tools button { background: none; border-color: transparent; color: var(--dim); }
+  .rec { color: var(--bad) !important; border-color: var(--bad) !important; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { background: rgba(255,107,94,.15); } }
+  .add-step { width: 100%; border-style: dashed; color: var(--dim); margin-top: 4px; }
+  .actions { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; }
+  .actions .wide2 { grid-column: 1 / -1; display: flex; gap: 6px; }
+  .actions .wide2 > * { flex: 1; }
+  .empty { color: var(--dim); text-align: center; padding: 40px 12px; }
+  .empty svg { width: 42px; height: 42px; opacity: .4; margin-bottom: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  #msg { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); max-width: 70vw; padding: 11px 18px;
+         border-radius: 12px; background: #1A212B; border: 1px solid var(--line2); white-space: pre-wrap; opacity: 0; pointer-events: none;
+         box-shadow: 0 12px 30px rgba(0,0,0,.5); transition: opacity .2s, transform .3s var(--ease); }
+  #msg.show { opacity: 1; transform: translate(-50%, 0); }
+  #msg.bad { border-color: rgba(255,107,94,.5); color: #FFB4AD; }
+  @media (prefers-reduced-motion: no-preference) { .tile { transition: transform .25s var(--spring), opacity .15s, box-shadow .2s, background .2s; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  @media (max-width: 1100px) { .app { grid-template-columns: 180px minmax(0, 1fr) 320px; } }
+  @media (max-width: 900px) { .app { grid-template-columns: 170px minmax(0, 1fr) 290px; } main { padding: 12px 14px; } nav { padding: 12px 10px; } }
+  /* laptops (768px tall and less): tighter inspector so it fits without scrolling */
+  @media (max-height: 820px) {
+    .card > h2 { display: none; }
+    .card { padding: 10px; margin-bottom: 8px; }
+    .field { margin-bottom: 7px; }
+    .icons { max-height: 72px; }
+    .grid .tile { padding: 10px 12px; }
+    .grid .ic { width: 36px; height: 36px; border-radius: 10px; }
+    .grid .ic svg { width: 20px; height: 20px; }
+    .grid .tile .lbl { -webkit-line-clamp: 1; }
+    /* labels stay for screen readers (the inputs keep their names), the eye gets the placeholders */
+    .card .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  }
+  /* small windows: one row of icons, slimmer buttons */
+  @media (max-height: 640px) {
+    .icons { max-height: 36px; }
+    .grid { --row-min: 50px; gap: 8px; }
+    .screen { padding: 10px; }
+    .tablet { padding: 8px; }
+    .grid .tile { padding: 5px 7px; }
+    .grid .ic { width: 24px; height: 24px; border-radius: 7px; }
+    .grid .ic svg { width: 15px; height: 15px; }
+    .grid .tile .lbl { font-size: 12px; }
+    .grid .tile .chev, .grid .tile .led { display: none; }
+    main > .hint { display: none; }
+    .grid .tile.add { gap: 0; font-size: 11px; }
+    .grid .tile.add b { font-size: 16px; }
+    aside { padding: 10px; }
+    aside input, aside select, aside button { padding-top: 5px; padding-bottom: 5px; }
+    .add-step { margin-top: 0; }
+    .card { padding: 8px; margin-bottom: 6px; }
+    nav .hint { display: none; }
+  }
+  /* tiny windows: the emoji box goes; the icon grid still picks icons */
+  @media (max-height: 540px) { .icons + input { display: none; } aside { padding: 6px 8px; } .card { margin-bottom: 4px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>editor.title</h1>
+    <span id="status" role="status">editor.loading</span>
+    <button id="undo" title="Ctrl+Z">editor.undo</button>
+    <button id="reload" title="editor.discards_unsaved_changes">editor.reload</button>
+    <button id="save" class="primary" title="Ctrl+S">editor.save</button>
+  </header>
+  <nav aria-label="common.pages">
+    <h2>common.pages</h2>
+    <ul class="pages" id="pages"></ul>
+    <button class="wide" id="addPage">editor.new_page</button>
+    <button class="wide" id="settingsBtn">editor.general_settings_button</button>
+    <p class="hint">editor.drag_reorder_drop</p>
+  </nav>
+  <main id="main"></main>
+  <aside id="inspector" aria-label="editor.selected_button"></aside>
+</div>
+<div id="msg" role="alert"></div>
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+const STEPS = { key: t("editor.key"), open: t("editor.open"), cmd: t("editor.command"), adb: t("editor.adb_tablet"), wait: t("editor.wait_ms"),
+                toast: t("editor.short_notice"), notify: t("editor.big_alert"), focus: t("editor.focus_min"), toggle: t("editor.switch"), discord: "Discord" };
+const STEP_HINT = { key: "ctrl+shift+m · win+d · f13", open: t("editor.program_file_url"), cmd: t("editor.command_line"),
+                    adb: "shell settings put …", toast: t("editor.text_placeholder"), notify: t("editor.text_placeholder") };
+const TOGGLES = { ai_alerts: t("editor.ai_alerts"), lock_sync: t("editor.tablet_follows_pc") };
+const CHOICES = { toggle: TOGGLES, discord: { mute: t("editor.mute_mic"), deafen: t("editor.deafen"), leave: t("editor.leave_channel") } };
+const COLORS = ["#5AA9FF", "#8FD3FF", "#4FD1C5", "#4CC38A", "#FFC53D", "#FF8A65", "#FF6B5E", "#B08CFF", "#8C9EFF", "#C9D1DC"];
+const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Enter: "enter", NumpadEnter: "enter",
+  Escape: "esc", Tab: "tab", Space: "space", Backspace: "backspace", Delete: "delete", Insert: "insert", Home: "home",
+  End: "end", PageUp: "pageup", PageDown: "pagedown", PrintScreen: "printscreen", Period: ".", Comma: ",", Minus: "-",
+  Equal: "plus", MediaPlayPause: "play_pause", MediaTrackNext: "next", MediaTrackPrevious: "prev", MediaStop: "stop",
+  AudioVolumeUp: "vol_up", AudioVolumeDown: "vol_down", AudioVolumeMute: "mute" };
+
+let ICONS = {};
+let deck = null, saved = "", history = [];
+let path = [0];          // [page, folder, folder, …]
+let sel = -1;            // selected button in the current level
+let view = "deck";       // or "settings"
+let drag = null;         // { kind: "tile" | "page", i }
+let editing = false;     // one undo snapshot per edited field
+let recording = null;    // step being recorded from the keyboard
+
+const $ = (s) => document.querySelector(s);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "html") e.innerHTML = v;
+    else if (k in e && typeof v !== "string") e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+function iconNode(name) {
+  if (ICONS[name]) return el("span", { html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>" }).firstChild;
+  return el("span", { class: "glyph", "aria-hidden": "true" }, name || "");
+}
+function say(text, bad) {
+  const m = $("#msg");
+  m.textContent = text; m.className = "show" + (bad ? " bad" : "");
+  clearTimeout(say.t); say.t = setTimeout(() => (m.className = bad ? "bad" : ""), bad ? 9000 : 2500);
+}
+
+// --- model -------------------------------------------------------------------
+const page = () => deck.pages[path[0]];
+function owner() { let o = page(); for (const i of path.slice(1)) o = o.buttons[i]; return o; }
+const list = () => (owner().buttons = owner().buttons || []);
+const button = () => list()[sel];
+const isFolder = (b) => Array.isArray(b.buttons);
+const dirty = () => JSON.stringify(deck) !== saved;
+
+function snapshot() { history.push(JSON.stringify(deck)); if (history.length > 200) history.shift(); }
+function change(fn) { snapshot(); fn(); fix(); render(); }
+function fix() {   // keep path/sel valid after deletes, moves and undo
+  if (!deck.pages.length) deck.pages.push({ name: t("editor.main"), cols: 4, buttons: [] });
+  path[0] = Math.min(path[0], deck.pages.length - 1);
+  let o = page(), n = 1;
+  for (; n < path.length && o.buttons && o.buttons[path[n]] && isFolder(o.buttons[path[n]]); n++) o = o.buttons[path[n]];
+  path.length = n;
+  if (sel >= list().length) sel = -1;
+}
+function move(arr, from, to) { const [x] = arr.splice(from, 1); arr.splice(to, 0, x); }
+
+// --- render ------------------------------------------------------------------
+function render() { renderStatus(); renderPages(); renderMain(); renderInspector(); }
+function renderStatus() {
+  const d = dirty(), s = $("#status");
+  s.textContent = d ? t("editor.unsaved_changes") : t("editor.saved_tablet_already");
+  s.className = d ? "dirty" : "";
+  $("#undo").disabled = !history.length;
+}
+
+function renderPages() {
+  const ul = $("#pages"); ul.replaceChildren();
+  deck.pages.forEach((p, i) => {
+    const b = el("button", {
+      draggable: true, "aria-current": String(view === "deck" && path[0] === i),
+      onclick: () => { view = "deck"; path = [i]; sel = -1; render(); },
+      ondragstart: () => (drag = { kind: "page", i }),
+      ondragover: (e) => { e.preventDefault(); b.classList.add("over"); },
+      ondragleave: () => b.classList.remove("over"),
+      ondrop: (e) => { e.preventDefault(); dropOnPage(i); },
+    }, el("span", {}, p.name || t("editor.unnamed")), el("small", {}, String((p.buttons || []).length)));
+    ul.append(el("li", {}, b));
+  });
+  $("#settingsBtn").setAttribute("aria-current", String(view === "settings"));
+}
+function dropOnPage(i) {
+  if (!drag) return;
+  if (drag.kind === "page" && drag.i !== i) change(() => { move(deck.pages, drag.i, i); path = [i]; sel = -1; });
+  if (drag.kind === "tile" && !(path.length === 1 && path[0] === i)) {
+    change(() => { const [b] = list().splice(drag.i, 1); (deck.pages[i].buttons = deck.pages[i].buttons || []).push(b); sel = -1; });
+    say(t("editor.moved", deck.pages[i].name));
+  }
+  drag = null;
+}
+
+function renderMain() {
+  const m = $("#main"); m.replaceChildren();
+  if (view === "settings") return renderSettings(m);
+
+  const crumbs = el("div", { class: "crumbs" });
+  path.forEach((_, n) => {
+    let o = page(); for (const i of path.slice(1, n + 1)) o = o.buttons[i];
+    if (n) crumbs.append("›");
+    const c = el("button", {
+      onclick: () => { path = path.slice(0, n + 1); sel = -1; render(); },
+      ondragover: (e) => { if (n < path.length - 1) { e.preventDefault(); c.classList.add("over"); } },
+      ondragleave: () => c.classList.remove("over"),
+      ondrop: (e) => { e.preventDefault(); if (!drag || drag.kind !== "tile") return;
+        change(() => { const [b] = list().splice(drag.i, 1); o.buttons.push(b); sel = -1; }); drag = null; },
+    }, n ? o.label || t("editor.folder") : o.name);
+    crumbs.append(c);
+  });
+  m.append(crumbs);
+
+  const o = owner(), atPage = path.length === 1;
+  const cols = o.cols || page().cols || 4;
+  const bar = el("div", { class: "bar" });
+  if (atPage) bar.append(el("label", {}, t("editor.page_name"), field(o, "name", "text")));
+  bar.append(el("label", {}, t("editor.columns"), colsSelect(o, atPage)));
+  if (atPage) bar.append(
+    el("button", { onclick: () => change(() => { deck.pages.splice(path[0] + 1, 0, JSON.parse(JSON.stringify(o))); path = [path[0] + 1]; }) }, t("editor.duplicate_page")),
+    el("button", { class: "danger push", disabled: deck.pages.length < 2, onclick: () => {
+      if (confirm(t("editor.delete_page_its", o.name))) change(() => { deck.pages.splice(path[0], 1); path = [0]; sel = -1; });
+    } }, t("editor.delete_page")));
+  m.append(bar);
+
+  const grid = el("div", { class: "grid", role: "listbox", "aria-label": t("editor.buttons") });
+  grid.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+  const tiles = list().length + (atPage ? 1 : 2);   // + "Añadir" (+ t("common.back") inside a folder)
+  grid.style.gridTemplateRows = "repeat(" + Math.ceil(tiles / cols) + ", minmax(var(--row-min), 1fr))";
+  if (!atPage) grid.append(el("div", { class: "tile fixed", "aria-hidden": "true" }, el("span", { class: "ic" }, iconNode("prev")), el("span", { class: "lbl" }, t("common.back"))));
+  list().forEach((b, i) => grid.append(tile(b, i)));
+  grid.append(el("button", { class: "tile add", title: t("editor.add_button"), "aria-label": t("editor.add_button"),
+    onclick: () => change(() => { list().push({ label: t("editor.new_button"), icon: "bell", color: "#5AA9FF", do: [] }); sel = list().length - 1; }) },
+    el("b", {}, "+"), t("editor.add_button")));
+  m.append(el("div", { class: "tablet" }, el("div", { class: "screen" }, grid)));
+  const hint = el("p", { class: "hint", html: t("editor.click_edit_drag") +
+    (atPage ? "" : " · " + t("editor.tablet_adds_back")) + " · " + t("editor.shortcuts_hint") });
+  m.append(hint);
+}
+
+function tile(b, i) {
+  const t = el("button", {
+    class: "tile", draggable: true, role: "option", "aria-pressed": String(i === sel), "aria-selected": String(i === sel),
+    onclick: () => { sel = i; render(); },
+    ondblclick: () => { if (isFolder(b)) { path.push(i); sel = -1; render(); } },
+    ondragstart: (e) => { drag = { kind: "tile", i }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); t.classList.add("dragging"); },
+    ondragend: () => { t.classList.remove("dragging"); drag = null; },
+    ondragover: (e) => { if (drag && drag.kind === "tile") { e.preventDefault(); t.classList.add("over"); } },
+    ondragleave: () => t.classList.remove("over"),
+    ondrop: (e) => { e.preventDefault(); t.classList.remove("over");
+      if (drag && drag.kind === "tile" && drag.i !== i) { const from = drag.i; change(() => { move(list(), from, i); sel = i; }); } },
+  }, ...keyFace(b));
+  return paint(t, b);
+}
+// What the tablet draws for a key: tinted icon chip, label, folder chevron, hollow LED for "hold".
+function keyFace(b) {
+  const f = [el("span", { class: "ic" }, iconNode(b.icon)), el("span", { class: "lbl" }, b.label || "")];
+  if (isFolder(b)) f.push(el("span", { class: "chev", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' }));
+  else if (b.hold) f.push(el("span", { class: "led", title: t("editor.press_hold") }));
+  return f;
+}
+function paint(t, b) { t.style.setProperty("--c", b.color || "#C9D1DC"); t.classList.toggle("dir", isFolder(b)); return t; }
+
+function colsSelect(o, atPage) {
+  const s = el("select", { onchange: () => change(() => { if (s.value) o.cols = +s.value; else delete o.cols; }) });
+  if (!atPage) s.append(el("option", { value: "" }, t("editor.same_as_page")));
+  for (let n = 1; n <= 8; n++) s.append(el("option", { value: String(n) }, String(n)));
+  s.value = o.cols ? String(o.cols) : atPage ? "4" : "";
+  return s;
+}
+
+// A text/number input bound to obj[key]. One undo step per focus, live preview while typing.
+function field(obj, key, type, opts) {
+  const i = el("input", Object.assign({ type, value: obj[key] == null ? "" : String(obj[key]) }, opts || {}));
+  i.addEventListener("input", () => {
+    if (!editing) { snapshot(); editing = true; }
+    obj[key] = type === "number" ? (i.value === "" ? 0 : +i.value) : i.value;
+    renderStatus(); renderPages(); refreshGrid();
+  });
+  i.addEventListener("blur", () => (editing = false));
+  return i;
+}
+function refreshGrid() {   // redraw the tiles without stealing focus from the inspector
+  const grid = $(".grid"); if (!grid) return;
+  const tiles = grid.querySelectorAll(".tile:not(.add):not(.fixed)");
+  list().forEach((b, i) => tiles[i] && tiles[i].replaceWith(tile(b, i)));
+  const crumbs = $(".crumbs"); if (crumbs && path.length === 1) crumbs.lastChild.textContent = page().name;
+}
+
+function renderSettings(m) {
+  deck.location = deck.location || { name: "", lat: 0, lon: 0 };
+  const fc = el("input", { type: "text", value: (deck.focus_close || []).join(", ") });
+  fc.addEventListener("input", () => {
+    if (!editing) { snapshot(); editing = true; }
+    deck.focus_close = fc.value.split(",").map((s) => s.trim()).filter(Boolean); renderStatus();
+  });
+  fc.addEventListener("blur", () => (editing = false));
+  // language names stay in their own language, so anyone can find theirs
+  const lang = el("select", { onchange: () => change(() => { if (lang.value) deck.lang = lang.value; else delete deck.lang; }) },
+    el("option", { value: "" }, t("editor.automatic_windows_language")), el("option", { value: "es" }, "Español"), el("option", { value: "en" }, "English"));
+  lang.value = deck.lang || "";
+  // same value as the tablet clock's 24H/12H switch
+  const h12 = el("select", { onchange: () => change(() => { if (h12.value) deck.hour12 = h12.value === "12"; else delete deck.hour12; }) },
+    el("option", { value: "" }, t("editor.clock_auto")), el("option", { value: "24" }, t("editor.clock_24h")), el("option", { value: "12" }, t("editor.clock_12h")));
+  h12.value = deck.hour12 === undefined ? "" : deck.hour12 ? "12" : "24";
+  m.append(el("h2", {}, t("editor.general_settings")),
+    el("div", { class: "field" }, el("span", {}, t("editor.city_weather")), field(deck.location, "name", "text")),
+    el("div", { class: "row" },
+      el("label", { class: "field" }, el("span", {}, t("editor.latitude")), field(deck.location, "lat", "number", { step: "0.0001" })),
+      el("label", { class: "field" }, el("span", {}, t("editor.longitude")), field(deck.location, "lon", "number", { step: "0.0001" }))),
+    el("div", { class: "field" }, el("span", {}, t("editor.apps_closed_focus")), fc),
+    el("label", { class: "field" }, el("span", {}, t("editor.language_tablet_editor")), lang),
+    el("label", { class: "field" }, el("span", {}, t("editor.clock_format")), h12));
+}
+
+// --- inspector ---------------------------------------------------------------
+function renderInspector() {
+  const a = $("#inspector"); a.replaceChildren();
+  const b = view === "deck" && button();
+  if (!b) { a.append(el("div", { class: "empty", html: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg><p>' + t("editor.select_button_edit") + '</p>' })); return; }
+
+  // views are screens on the tablet itself ("view": name), not actions on the PC
+  const kind = isFolder(b) ? "folder" : b.view ? "view:" + b.view : "do";
+  const kindSel = el("select", { onchange: () => change(() => {
+    delete b.do; delete b.buttons; delete b.view; delete b.cols; delete b.hold;
+    const v = kindSel.value;
+    if (v === "folder") b.buttons = []; else if (v.startsWith("view:")) b.view = v.slice(5); else b.do = [];
+  }) }, el("option", { value: "do" }, t("editor.actions_pc")), el("option", { value: "folder" }, t("editor.folder_submenu")),
+     el("option", { value: "view:mixer" }, t("editor.screen_volume_mixer")), el("option", { value: "view:clock" }, t("editor.screen_clock")));
+  kindSel.value = kind;
+
+  a.append(el("div", { class: "card" }, el("h2", {}, t("editor.appearance")),
+      el("label", { class: "field" }, el("span", {}, t("editor.text")), field(b, "label", "text")),
+      iconPicker(b), colorPicker(b)));
+
+  const behave = el("div", { class: "card" }, el("h2", {}, t("editor.what_does")), el("label", { class: "field" }, el("span", {}, t("editor.type")), kindSel));
+  if (kind === "do") {
+    const hold = el("input", { type: "checkbox", checked: !!b.hold, onchange: () => change(() => { if (hold.checked) b.hold = true; else delete b.hold; }) });
+    behave.append(el("label", { class: "row field" }, hold, t("editor.press_hold_dangerous")), stepsEditor(b));
+  }
+  if (kind === "folder") behave.append(el("button", { class: "wide", onclick: () => { path.push(sel); sel = -1; render(); } }, t("editor.open_folder_buttons", b.buttons.length)));
+  a.append(behave);
+
+  const others = el("select", { "aria-label": t("editor.move_to_page"), onchange: () => {
+    const to = +others.value; if (isNaN(to)) return;
+    change(() => { const [x] = list().splice(sel, 1); deck.pages[to].buttons.push(x); sel = -1; });
+    say(t("editor.moved", deck.pages[to].name));
+  } }, el("option", { value: "" }, t("editor.move_to_page_menu")));
+  deck.pages.forEach((p, i) => { if (!(i === path[0] && path.length === 1)) others.append(el("option", { value: String(i) }, p.name)); });
+
+  const pressPath = path.concat(sel).join("/");
+  a.append(el("div", { class: "card actions" },
+    el("button", { class: "mini", disabled: sel === 0, title: t("editor.move_earlier"), "aria-label": t("editor.move_earlier"), onclick: () => change(() => { move(list(), sel, sel - 1); sel--; }) }, "←"),
+    el("button", { class: "mini", disabled: sel === list().length - 1, title: t("editor.move_later"), "aria-label": t("editor.move_later"), onclick: () => change(() => { move(list(), sel, sel + 1); sel++; }) }, "→"),
+    others,
+    el("div", { class: "wide2" },
+      el("button", { class: "test", disabled: dirty() || kind !== "do", title: dirty() ? t("editor.save_before_testing") : t("editor.runs_button_pc"),
+        onclick: () => fetch("/press/" + pressPath, { method: "POST" }).then((r) => say(r.ok ? t("editor.done") : t("editor.could_not_run"), !r.ok)) }, t("editor.test")),
+      el("button", { onclick: () => change(() => { list().splice(sel + 1, 0, JSON.parse(JSON.stringify(b))); sel++; }) }, t("editor.duplicate")),
+      el("button", { class: "danger", onclick: removeSelected }, t("editor.delete")))));
+}
+
+function iconPicker(b) {
+  const grid = el("div", { class: "icons", role: "group", "aria-label": t("editor.icons") });
+  for (const name of Object.keys(ICONS)) {
+    grid.append(el("button", { title: name, "aria-label": name, "aria-pressed": String(b.icon === name),
+      html: '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + "</svg>",
+      onclick: () => change(() => (b.icon = name)) }));
+  }
+  const custom = field(b, "icon", "text", { placeholder: t("editor.type_emoji"), "aria-label": t("editor.custom_icon") });
+  return el("div", { class: "field" }, el("span", {}, t("editor.icon")), grid, custom);
+}
+
+function colorPicker(b) {
+  const c = el("input", { type: "color", value: b.color || "#C9D1DC", "aria-label": t("editor.custom_color") });
+  c.addEventListener("input", () => { if (!editing) { snapshot(); editing = true; } b.color = c.value.toUpperCase(); renderStatus(); refreshGrid(); });
+  c.addEventListener("change", () => (editing = false));
+  const sw = el("div", { class: "swatches" });
+  for (const col of COLORS) {
+    const s = el("button", { title: col, "aria-label": t("editor.color_n", col), onclick: () => change(() => (b.color = col)) });
+    s.style.background = col; s.setAttribute("aria-pressed", String((b.color || "").toUpperCase() === col));
+    sw.append(s);
+  }
+  return el("div", { class: "field" }, el("span", {}, t("editor.color")), el("div", { class: "row" }, c, sw));
+}
+
+function stepsEditor(b) {
+  b.do = b.do || [];
+  const box = el("div", { class: "field" }, el("span", {}, t("editor.actions_order")));
+  b.do.forEach((s, i) => {
+    const kind = Object.keys(STEPS).find((k) => k in s) || "key";
+    const type = el("select", { "aria-label": t("editor.action_type"), onchange: () => change(() => {
+      const k = type.value; b.do[i] = { [k]: k === "wait" ? 300 : k === "focus" ? 25 : k in CHOICES ? Object.keys(CHOICES[k])[0] : "" };
+    }) });
+    for (const [k, v] of Object.entries(STEPS)) type.append(el("option", { value: k }, v));
+    type.value = kind;
+
+    let value;
+    if (kind in CHOICES) {
+      value = el("select", { "aria-label": STEPS[kind], onchange: () => change(() => (s[kind] = value.value)) });
+      for (const [k, v] of Object.entries(CHOICES[kind])) value.append(el("option", { value: k }, v));
+      value.value = s[kind];
+    } else {
+      value = field(s, kind, kind === "wait" || kind === "focus" ? "number" : "text", { placeholder: STEP_HINT[kind] || "", "aria-label": STEPS[kind] });
+    }
+    if (kind === "key") {
+      const rec = el("button", { class: "mini" + (recording && recording.s === s ? " rec" : ""), title: t("editor.press_combination_keyboard"),
+        onclick: () => { recording = recording && recording.s === s ? null : { s }; renderInspector(); } }, recording && recording.s === s ? t("editor.press") : t("editor.record"));
+      value = el("div", { class: "row" }, value, rec);
+    }
+    box.append(el("div", { class: "step" }, el("span", { class: "n" }, String(i + 1)), type, value, el("div", { class: "tools" },
+      el("button", { disabled: i === 0, "aria-label": t("editor.move_action_up"), onclick: () => change(() => move(b.do, i, i - 1)) }, "↑"),
+      el("button", { disabled: i === b.do.length - 1, "aria-label": t("editor.move_action_down"), onclick: () => change(() => move(b.do, i, i + 1)) }, "↓"),
+      el("button", { class: "danger", "aria-label": t("editor.remove_action"), onclick: () => change(() => b.do.splice(i, 1)) }, "✕"))));
+  });
+  box.append(el("button", { class: "add-step", onclick: () => change(() => b.do.push({ key: "" })) }, t("editor.add_action")));
+  return box;
+}
+
+function removeSelected() {
+  const b = button(); if (!b) return;
+  if (isFolder(b) && b.buttons.length && !confirm(t("editor.delete_folder_its", b.label, b.buttons.length))) return;
+  change(() => { list().splice(sel, 1); sel = Math.min(sel, list().length - 1); });
+}
+
+// --- keyboard ------------------------------------------------------------------
+function keyName(e) {
+  const c = e.code;
+  if (/^Key[A-Z]$/.test(c)) return c.slice(3).toLowerCase();
+  if (/^(Digit|Numpad)\d$/.test(c)) return c.slice(-1);
+  if (/^F\d{1,2}$/.test(c)) return c.toLowerCase();
+  return KEYS[c];
+}
+window.addEventListener("keydown", (e) => {
+  if (recording) {
+    if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = keyName(e);
+    if (!k) { say(t("editor.key_not_usable", e.code), true); return; }
+    const mods = [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift", e.metaKey && "win"].filter(Boolean);
+    const s = recording.s; recording = null;
+    change(() => (s.key = mods.concat(k).join("+")));
+    return;
+  }
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); undo(); }
+  else if (e.key === "Delete" && !typing && sel >= 0) removeSelected();
+  else if (e.key === "Escape" && !typing && path.length > 1) { sel = path.pop(); render(); }
+}, true);
+
+// --- io ------------------------------------------------------------------------
+function undo() {
+  if (!history.length) return;
+  deck = JSON.parse(history.pop()); fix(); render();
+}
+async function load() {
+  const [cfg, ui] = await Promise.all([fetch("/config").then((r) => r.ok ? r.json() : r.text().then((t) => Promise.reject(t))), fetch("/").then((r) => r.text())]);
+  // same icon set as the tablet, never out of sync; the shared parts (SPK, SCR…) come along
+  const m = ui.match(/((?:var \w+ = '[^']*';\s*)*)var ICONS = (\{[\s\S]*?\n\});/);
+  try { ICONS = m ? new Function(m[1] + "return " + m[2])() : {}; } catch (_) { ICONS = {}; }
+  deck = cfg; deck.pages = deck.pages || []; saved = JSON.stringify(deck); history = []; fix(); render();
+}
+async function save() {
+  if (!dirty()) return say(t("editor.no_changes"));
+  const r = await fetch("/config", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(deck) });
+  if (!r.ok) return say(t("editor.not_saved") + "\n" + await r.text(), true);
+  const langChanged = (JSON.parse(saved).lang || "") !== (deck.lang || "");
+  saved = JSON.stringify(deck); render(); say(t("editor.saved_deckjson_previous"));
+  if (langChanged) location.reload();   // /i18n.js now serves the other language
+}
+
+$("#save").onclick = save;
+$("#undo").onclick = undo;
+$("#reload").onclick = () => { if (!dirty() || confirm(t("editor.discard_unsaved_changes"))) load().catch((e) => say(String(e), true)); };
+$("#addPage").onclick = () => change(() => { deck.pages.push({ name: t("editor.page_n", deck.pages.length + 1), cols: 4, buttons: [] }); view = "deck"; path = [deck.pages.length - 1]; sel = -1; });
+$("#settingsBtn").onclick = () => { view = "settings"; sel = -1; render(); };
+window.addEventListener("beforeunload", (e) => { if (deck && dirty()) { e.preventDefault(); e.returnValue = ""; } });
+load().catch((e) => { $("#status").textContent = t("editor.could_not_load", e); });
+</script>
+</body>
+</html>

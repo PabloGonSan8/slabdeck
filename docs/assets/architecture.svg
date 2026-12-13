@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">slabdeck architecture</title>
+  <desc id="desc">The Android tablet talks to a Rust server on the PC through an adb reverse USB tunnel. The server controls Windows, Discord, G HUB and League of Legends.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0F15"/>
+      <stop offset="100%" stop-color="#07090C"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#5AA9FF"/>
+      <stop offset="100%" stop-color="#8FD3FF"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#5AA9FF"/>
+    </marker>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000" flood-opacity=".4"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="760" fill="url(#bg)"/>
+  <g opacity=".22" stroke="#22303F" stroke-width="1">
+    <path d="M0 80h1200M0 160h1200M0 240h1200M0 320h1200M0 400h1200M0 480h1200M0 560h1200M0 640h1200M0 720h1200"/>
+    <path d="M80 0v760M160 0v760M240 0v760M320 0v760M400 0v760M480 0v760M560 0v760M640 0v760M720 0v760M800 0v760M880 0v760M960 0v760M1040 0v760M1120 0v760"/>
+  </g>
+
+  <g font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+    <text x="48" y="58" font-size="30" font-weight="650" fill="#F1F4F8">How it works</text>
+    <text x="48" y="86" font-size="14" fill="#8C96A3">The tablet is only a screen. All actions run on the PC, from your local deck.json.</text>
+
+    <!-- Tablet -->
+    <g filter="url(#shadow)">
+      <rect x="48" y="120" width="250" height="318" rx="20" fill="#101720" stroke="#2A3543"/>
+    </g>
+    <text x="70" y="152" font-size="11" letter-spacing="1.4" fill="#5AA9FF">TABLET · ANDROID 5+</text>
+    <text x="70" y="180" font-size="18" font-weight="600" fill="#F1F4F8">SlabDeck app</text>
+    <text x="70" y="202" font-size="12" fill="#8C96A3">Full-screen WebView · home app</text>
+
+    <g transform="translate(70 222)">
+      <rect width="206" height="34" rx="9" fill="#0B1118" stroke="#26303D"/>
+      <text x="12" y="22" font-size="12" fill="#C9D1DC">⌨  Keys and folders</text>
+      <rect y="42" width="206" height="34" rx="9" fill="#0B1118" stroke="#26303D"/>
+      <text x="12" y="64" font-size="12" fill="#C9D1DC">◷  Clock and weather</text>
+      <rect y="84" width="206" height="34" rx="9" fill="#0B1118" stroke="#26303D"/>
+      <text x="12" y="106" font-size="12" fill="#C9D1DC">▤  Mixer · radios · G HUB</text>
+      <rect y="126" width="206" height="34" rx="9" fill="#0B1118" stroke="#26303D"/>
+      <text x="12" y="148" font-size="12" fill="#C9D1DC">⚔  League of Legends</text>
+      <rect y="168" width="206" height="34" rx="9" fill="#0B1118" stroke="#26303D"/>
+      <text x="12" y="190" font-size="12" fill="#C9D1DC">🔔 Full-screen notifications</text>
+    </g>
+    <text x="70" y="418" font-size="11" fill="#65707E">No Wi-Fi needed to reach the PC</text>
+
+    <!-- Tunnel -->
+    <g>
+      <path d="M306 232 H 566" stroke="#5AA9FF" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <path d="M566 292 H 306" stroke="#5AA9FF" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <rect x="330" y="244" width="214" height="40" rx="12" fill="#0E1720" stroke="#2B4462"/>
+      <text x="346" y="261" font-size="11" fill="#8FD3FF">USB · adb reverse tcp:8765</text>
+      <text x="346" y="277" font-size="10" fill="#65707E">loopback, no ports on the network</text>
+      <text x="330" y="218" font-size="10.5" fill="#8C96A3">GET /state · POST /press</text>
+      <text x="330" y="310" font-size="10.5" fill="#8C96A3" text-anchor="start">pages · notes · CPU/RAM · batteries</text>
+    </g>
+
+    <!-- PC -->
+    <g filter="url(#shadow)">
+      <rect x="586" y="120" width="334" height="540" rx="20" fill="#101720" stroke="#2A3543"/>
+    </g>
+    <text x="608" y="152" font-size="11" letter-spacing="1.4" fill="#4CC38A">PC · WINDOWS</text>
+    <text x="608" y="180" font-size="18" font-weight="600" fill="#F1F4F8">slabdeck.exe</text>
+    <text x="608" y="202" font-size="12" fill="#8C96A3">Rust · one process, no admin</text>
+    <rect x="760" y="138" width="138" height="24" rx="12" fill="#0B1118" stroke="#2B4462"/>
+    <text x="774" y="154" font-size="10.5" fill="#8FD3FF">127.0.0.1:8765</text>
+
+    <g transform="translate(608 226)">
+      <text x="0" y="0" font-size="10.5" letter-spacing="1.2" fill="#8C96A3">HTTP API</text>
+      <g font-size="11.5" fill="#C9D1DC">
+        <text x="0" y="24"><tspan fill="#4CC38A">GET</tspan>  /state</text>
+        <text x="0" y="44"><tspan fill="#FFC53D">POST</tspan> /notify</text>
+        <text x="0" y="64"><tspan fill="#FFC53D">POST</tspan> /press/&lt;page&gt;/&lt;key&gt;</text>
+        <text x="0" y="84"><tspan fill="#4CC38A">GET</tspan>  /editor · <tspan fill="#B08CFF">PUT</tspan> /config</text>
+        <text x="0" y="104"><tspan fill="#4CC38A">GET</tspan>/<tspan fill="#FFC53D">POST</tspan> /mixer · /radios · /ghub</text>
+        <text x="0" y="124"><tspan fill="#4CC38A">GET</tspan>  /lol · /lol/ui · /lol/dd/…</text>
+      </g>
+      <line x1="0" y1="142" x2="290" y2="142" stroke="#26303D"/>
+      <text x="0" y="166" font-size="10.5" letter-spacing="1.2" fill="#8C96A3">INSIDE</text>
+      <g font-size="11" fill="#C9D1DC">
+        <rect x="0" y="178" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="12" y="196">deck.json</text>
+        <rect x="98" y="178" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="110" y="196">editor</text>
+        <rect x="196" y="178" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="208" y="196">tunnel</text>
+        <rect x="0" y="214" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="12" y="232">mixer</text>
+        <rect x="98" y="214" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="110" y="232">radios</text>
+        <rect x="196" y="214" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="208" y="232">G HUB</text>
+        <rect x="0" y="250" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="12" y="268">LoL</text>
+        <rect x="98" y="250" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="110" y="268">Discord</text>
+        <rect x="196" y="250" width="88" height="28" rx="8" fill="#0B1118" stroke="#26303D"/><text x="208" y="268">battery</text>
+      </g>
+      <line x1="0" y1="300" x2="290" y2="300" stroke="#26303D"/>
+      <text x="0" y="324" font-size="10.5" letter-spacing="1.2" fill="#8C96A3">RUNS</text>
+      <g font-size="11" fill="#C9D1DC">
+        <text x="0" y="348">keybd_event · WASAPI</text>
+        <text x="0" y="368">WTS session · WinRT radios</text>
+        <text x="0" y="388">adb reverse · taskkill · cmd</text>
+      </g>
+    </g>
+
+    <!-- Integrations -->
+    <g>
+      <rect x="944" y="120" width="208" height="540" rx="20" fill="#0E141C" stroke="#2A3543"/>
+      <text x="966" y="152" font-size="11" letter-spacing="1.4" fill="#B08CFF">INTEGRATIONS</text>
+
+      <g transform="translate(966 172)">
+        <rect width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="22" font-size="12" font-weight="600" fill="#F1F4F8">Windows</text>
+        <text x="12" y="41" font-size="10.5" fill="#8C96A3">keys · audio · radios · session</text>
+        <text x="12" y="58" font-size="10" fill="#65707E">local APIs</text>
+
+        <rect y="82" width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="104" font-size="12" font-weight="600" fill="#5865F2">Discord</text>
+        <text x="12" y="123" font-size="10.5" fill="#8C96A3">voice state and mute</text>
+        <text x="12" y="140" font-size="10" fill="#65707E">local RPC pipe</text>
+
+        <rect y="164" width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="186" font-size="12" font-weight="600" fill="#00B8FC">Logitech G HUB</text>
+        <text x="12" y="205" font-size="10.5" fill="#8C96A3">DPI · polling · lighting</text>
+        <text x="12" y="222" font-size="10" fill="#65707E">ws://127.0.0.1:9010</text>
+
+        <rect y="246" width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="268" font-size="12" font-weight="600" fill="#E8C26A">League of Legends</text>
+        <text x="12" y="287" font-size="10.5" fill="#8C96A3">build · skills · objectives</text>
+        <text x="12" y="304" font-size="10" fill="#65707E">127.0.0.1:2999 · Data Dragon</text>
+
+        <rect y="328" width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="350" font-size="12" font-weight="600" fill="#FFC53D">Open-Meteo</text>
+        <text x="12" y="369" font-size="10.5" fill="#8C96A3">weather on the tablet</text>
+        <text x="12" y="386" font-size="10" fill="#65707E">tablet needs Wi-Fi for this</text>
+
+        <rect y="410" width="164" height="70" rx="12" fill="#101720" stroke="#26303D"/>
+        <text x="12" y="432" font-size="12" font-weight="600" fill="#4CC38A">AI tools</text>
+        <text x="12" y="451" font-size="10.5" fill="#8C96A3">Claude Code · Codex</text>
+        <text x="12" y="468" font-size="10.5" fill="#8C96A3">OpenCode · any script</text>
+      </g>
+    </g>
+
+    <!-- Bottom -->
+    <rect x="48" y="690" width="1104" height="42" rx="14" fill="#0B1118" stroke="#22303F"/>
+    <text x="72" y="716" font-size="12.5" fill="#8C96A3">
+      <tspan fill="#4CC38A">●</tspan>  No accounts
+      <tspan fill="#26303D">|</tspan>  <tspan fill="#4CC38A">●</tspan>  No open ports
+      <tspan fill="#26303D">|</tspan>  <tspan fill="#4CC38A">●</tspan>  No cloud dependency
+      <tspan fill="#26303D">|</tspan>  <tspan fill="#4CC38A">●</tspan>  Everything is local, except the weather and Data Dragon
+    </text>
+  </g>
+</svg>

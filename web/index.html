@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>SlabDeck</title>
+<style>
+  /* Target: Chrome 79 WebView on Android (1024x600 reference tablet, slow GPU).
+     No flex `gap`, no `aspect-ratio`, no `inset` shorthand. JS stays ES5 on purpose.
+     Motion only animates transform/opacity so it stays at 60 fps on cheap hardware. */
+  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */
+    --bg: #07090C;
+    --cap: #1D242E;        /* key top */
+    --cap-low: #161C24;    /* key bottom */
+    --line: rgba(255,255,255,.07);
+    --ink: #F1F4F8;
+    --dim: #8C96A3;
+    --signal: #FFC53D;
+    --danger: #FF6B5E;
+    --ease: cubic-bezier(.2,.8,.2,1);
+    --spring: cubic-bezier(.3,1.5,.5,1);
+    --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none;
+               -webkit-tap-highlight-color: transparent;
+               touch-action: none; /* we handle swipes ourselves with pointer events */ }
+  body { display: flex; flex-direction: column;
+         background: radial-gradient(90% 70% at 0% -10%, rgba(90,169,255,.09) 0%, transparent 60%), var(--bg); }
+  button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; outline: none; }
+  button:focus-visible { box-shadow: 0 0 0 2px var(--signal); }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* --- top bar ---------------------------------------------------------- */
+  #bar { display: flex; align-items: center; height: calc(12.5 * var(--u)); padding: 0 3vw; box-sizing: border-box; flex: none; }
+  #time { flex: none; font-size: calc(7.6 * var(--u)); font-weight: 300; line-height: 1; letter-spacing: -.02em;
+          font-variant-numeric: tabular-nums; transition: color .4s ease; }
+  body.focus #time { color: var(--signal); }
+  /* Bluetooth batteries, next to the time; hidden while nothing is connected */
+  #bat { flex: none; display: flex; align-items: center; margin-left: 2vw; }
+  #bat:empty { display: none; }
+  #cbat { display: flex; min-width: 0; overflow: hidden; margin-left: calc(1.2 * var(--u)); }   /* same chips on the clock view */
+  #bat span, #cbat span { display: flex; align-items: center; margin-right: calc(1 * var(--u)); padding: calc(.8 * var(--u)) calc(1.4 * var(--u)); border-radius: 999px;
+              background: rgba(255,255,255,.04); border: 1px solid var(--line);
+              font-size: calc(2.1 * var(--u)); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #bat svg, #cbat svg { width: calc(2.4 * var(--u)); height: calc(2.4 * var(--u)); margin-right: calc(.7 * var(--u)); color: var(--dim); }
+  #bat .low, #cbat .low { color: var(--danger); border-color: rgba(255,122,112,.3); }
+  #bat .low svg, #cbat .low svg { color: currentColor; }
+  #sub { flex: 1; min-width: 0; display: flex; align-items: center; margin-left: 2.2vw; color: var(--dim);
+         font-size: calc(2.3 * var(--u)); white-space: nowrap; overflow: hidden; }
+  #sub b { color: var(--ink); font-weight: 500; margin-right: calc(1.4 * var(--u)); }
+  #sub svg { width: calc(2.8 * var(--u)); height: calc(2.8 * var(--u)); margin-right: calc(.6 * var(--u)); color: var(--signal); flex: none; }
+
+  #load { flex: none; display: none; align-items: center; margin-right: 2vw; }
+  body.load #load { display: flex; }
+  .meter { display: flex; align-items: center; margin-left: calc(1.8 * var(--u)); font-family: var(--cond);
+           font-size: calc(2 * var(--u)); color: var(--dim); }
+  .meter b { width: calc(4.6 * var(--u)); color: var(--ink); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  .meter i { position: relative; overflow: hidden; display: block; width: calc(6 * var(--u)); height: calc(.7 * var(--u)); margin-left: calc(1 * var(--u));
+             border-radius: calc(1 * var(--u)); background: rgba(255,255,255,.08); }
+  .meter s { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: inherit;
+             background: #5AA9FF; transform-origin: left; transform: scaleX(0); }
+             /* No transition: the load changes every 2 s and each glide drew ~15 frames, so the tablet drew
+                7-12 frames/s while nobody touched it. Jumping: <1 frame/s (gfxinfo, 2026-12-13). */
+  .meter.hot s { background: var(--danger); }
+
+  #off { display: none; flex: none; align-items: center; margin-right: 2vw; padding: calc(.9 * var(--u)) calc(1.6 * var(--u)); border-radius: 999px;
+         background: rgba(255,107,94,.1); border: 1px solid rgba(255,107,94,.25); color: var(--danger);
+         font-size: calc(2 * var(--u)); font-weight: 500; }
+  #off::before { content: ""; width: calc(.9 * var(--u)); height: calc(.9 * var(--u)); border-radius: 50%; background: currentColor;
+                 margin-right: calc(.9 * var(--u)); animation: blink 1.4s ease-in-out infinite; }
+  body.offline #off { display: flex; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  #tabs { position: relative; flex: none; display: none; align-items: center; padding: calc(.5 * var(--u));
+          background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 999px; }
+  #tabs.many { display: flex; }
+  #pill { position: absolute; left: 0; top: calc(.5 * var(--u)); bottom: calc(.5 * var(--u)); width: 10px; border-radius: 999px;
+          background: #2A3340; box-shadow: 0 calc(.3 * var(--u)) calc(1 * var(--u)) rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.07);
+          transition: transform .32s var(--ease); }   /* not width: animating it re-laid out the bar on every frame of a page swipe */
+  #pill.drag { transition: none; }
+  #tabs button { position: relative; background: none; border: 0; padding: calc(1.1 * var(--u)) calc(2.3 * var(--u)); border-radius: 999px;
+                 color: var(--dim); font-family: var(--cond); font-size: calc(2.3 * var(--u)); font-weight: 500; white-space: nowrap; }
+  #tabs button.on { color: var(--ink); }
+
+  #focusbar { flex: none; height: calc(.45 * var(--u)); margin: 0 3vw; border-radius: calc(1 * var(--u)); overflow: hidden;
+              background: rgba(255,197,61,.12); opacity: 0; transition: opacity .5s ease; }
+  body.focus #focusbar { opacity: 1; }
+  #focusbar i { display: block; height: 100%; background: var(--signal); transform-origin: left;
+                transform: scaleX(0); }   /* no 1 s glide: it kept the GPU drawing 60 frames/s for a whole focus session */
+
+  /* --- pages: one strip, moved with the finger ---------------------------- */
+  /* contain: the clock/meters in the bar change every second; without it each change re-laid out every key
+     (swipe on the tablet: worst frame 200 → 85 ms, slow frames 36 → 26 %) */
+  #view { position: relative; flex: 1; min-height: 0; overflow: hidden; contain: strict; }
+  #track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; will-change: transform;
+           transition: transform .32s var(--ease); }
+  #track.drag { transition: none; }
+  .page { flex: none; height: 100%; display: grid; grid-gap: calc(1.9 * var(--u)) 1.5vw; padding: calc(2 * var(--u)) 3vw calc(3.2 * var(--u)); box-sizing: border-box; }
+
+  /* --- folders: a key that opens its own grid, zooming out of the key that was pressed --- */
+  /* No `visibility` transition and no per-key entrance: on the tablet they cost 100+ ms style recalcs while the
+     folder opened (~290 ms stall → ~100 ms, measured over CDP). The folder on top takes the taps
+     (pointer-events) and aria-hidden hides the other one from screen readers. */
+  #pages, #folder { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+  #pages { transition: opacity .2s var(--ease), transform .3s var(--ease); }
+  body.infolder #pages { opacity: 0; transform: scale(.94); }
+  #folder { width: auto; opacity: 0; pointer-events: none; transform: scale(.82);
+            transition: opacity .2s var(--ease), transform .3s var(--ease); }
+  body.infolder #folder { opacity: 1; pointer-events: auto; transform: none; }
+  #folder.swap { animation: swap .28s var(--ease); }
+  @keyframes swap { from { opacity: .3; transform: scale(.92); } }
+  .key .chev { position: absolute; right: 1.3vw; bottom: calc(2.2 * var(--u)); width: calc(2.8 * var(--u)); height: calc(2.8 * var(--u)); opacity: .55; display: none; }
+  .key.dir .chev { display: block; }
+  .key.dir .l { padding-right: calc(3.2 * var(--u)); box-sizing: border-box; }
+  .key.dir .ic { box-shadow: calc(.5 * var(--u)) calc(-.5 * var(--u)) 0 calc(-.1 * var(--u)) rgba(255,255,255,.06); }   /* stacked-card hint */
+  .key.back { color: #AEB6C2; background: linear-gradient(180deg, #171D25 0%, #12171E 100%); }
+  .key.back .l { color: var(--dim); }
+  #crumb { display: none; flex: none; align-items: center; padding: calc(1 * var(--u)) calc(2.2 * var(--u)) calc(1 * var(--u)) calc(1.4 * var(--u)); border-radius: 999px;
+           background: rgba(255,255,255,.035); border: 1px solid var(--line); color: var(--dim);
+           font-family: var(--cond); font-size: calc(2.3 * var(--u)); font-weight: 500; white-space: nowrap; }
+  #crumb svg { width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); margin-right: calc(.6 * var(--u)); }
+  #crumb b { color: var(--ink); font-weight: 500; margin-left: calc(.6 * var(--u)); }
+  body.infolder #crumb { display: flex; }
+  body.infolder #tabs.many { display: none; }
+
+  /* --- keys: hardware caps with a lit edge and a tinted icon -------------- */
+  .key { position: relative; overflow: hidden; border: 0; border-radius: calc(2.6 * var(--u)); padding: calc(2.3 * var(--u)) 1.6vw calc(2 * var(--u));
+         box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start;
+         justify-content: space-between; text-align: left; color: #C9D1DC;
+         background: linear-gradient(180deg, var(--cap) 0%, var(--cap-low) 100%);
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 calc(-.5 * var(--u)) 0 rgba(0,0,0,.32), 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(0,0,0,.35);
+         /* No transitions/animations inside keys: on the Mali-T720 each animated frame repaints the key in the
+            4-page layer (~20-30 ms), so a tap ran at ~17 fps. Instant state changes need ~4 frames per tap.
+            Measured with chrome://inspect + gfxinfo, see docs/es/registro.md. No forced translate3d either (55 layers). */ }
+  /* 2D on purpose: translate3d gave the pressed key its own GPU layer, 40-46 ms per frame → 12-13 ms without */
+  .key.down { transform: translateY(calc(.35 * var(--u))) scale(.965);
+              box-shadow: inset 0 1px 0 rgba(255,255,255,.04), inset 0 calc(-.15 * var(--u)) 0 rgba(0,0,0,.32), 0 calc(.3 * var(--u)) calc(.8 * var(--u)) rgba(0,0,0,.35); }
+  .key::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit;
+                border: 1.5px solid currentColor; opacity: 0; pointer-events: none; }
+  .key.active::after { opacity: .38; }
+  .key .ic { position: relative; width: calc(8.6 * var(--u)); height: calc(8.6 * var(--u)); border-radius: calc(2.3 * var(--u)); flex: none;
+             display: flex; align-items: center; justify-content: center; }
+  .key .ic::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit;
+                     background: currentColor; opacity: .13; }
+  .key .ic svg { position: relative; width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); }
+  .key .ic .glyph { position: relative; font-size: calc(4.2 * var(--u)); line-height: calc(4.6 * var(--u)); }
+  .key .l { position: relative; width: 100%; max-height: 2.4em; overflow: hidden;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            font-family: var(--cond); font-size: calc(2.75 * var(--u)); font-weight: 500; line-height: 1.2; color: var(--ink); }
+  /* LED: on for running focus / enabled toggles; a hollow ring marks keys that need a long press */
+  .key .led { position: absolute; top: calc(2.6 * var(--u)); right: 1.6vw; width: calc(1 * var(--u)); height: calc(1 * var(--u)); border-radius: 50%;
+              background: currentColor; opacity: 0; transform: scale(.5); }
+  .key.active .led { opacity: 1; transform: scale(1); box-shadow: 0 0 calc(1.4 * var(--u)) currentColor; }
+  .key.off .led { opacity: .3; transform: scale(1); }
+  .key.off .ic, .key.off .l { opacity: .4; }
+  .key.hold .led { opacity: .55; transform: scale(1.1); background: none; border: 1.5px solid currentColor;
+                   box-sizing: border-box; width: calc(1.4 * var(--u)); height: calc(1.4 * var(--u)); }
+  /* long-press fill */
+  .key .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: currentColor; opacity: .2;
+               transform-origin: left; transform: scaleX(0); pointer-events: none; }
+  .key.holding .fill { transform: scaleX(1); transition: transform .65s linear; }
+  /* the one orchestrated moment: the deck rises in when it first appears (every screen wake rebuilds the page).
+     One layer, not key by key: 12 staggered keys ran the tablet's main thread at ~12 fps with 400 ms stalls. */
+  #pages.intro { animation: deckIn .4s var(--ease) backwards; }
+  @keyframes deckIn { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+
+  /* --- clock view ------------------------------------------------------- */
+  /* A window on the sky over your city. The background follows the real sun (night, dawn, day and dusk from
+     today's sunrise and sunset) and the weather (clouds and rain grey it, fog washes it, stars on clear nights);
+     a soft glow sits where the sun, or the moon, is. The time is the hero, in Martian Mono; the rest is one quiet
+     glass band. Cheap on purpose: the sky only repaints once a minute, the seconds box once a second, and the one
+     motion is the minute digits rolling in (~20 frames a minute). */
+  @font-face { font-family: "Martian Mono"; src: url(/fonts/martian-mono.woff2) format("woff2");
+               font-weight: 100 800; font-display: block; }   /* digits and a few symbols only (6.8 KB) */
+  #clock { --acc: 180,195,255;   /* r,g,b of the light in the sky: moonlight, dawn, sun, dusk */
+           --mono: "Martian Mono", "Roboto Mono", monospace;
+           position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden;
+           padding: calc(4 * var(--u)) 5.2vw calc(4 * var(--u)); box-sizing: border-box; background: #060A1A; color: #fff;
+           opacity: 0; visibility: hidden; transform: scale(1.04);
+           transition: opacity .35s var(--ease), transform .4s var(--ease), visibility .35s; }
+  body.clock #clock { opacity: 1; visibility: visible; transform: scale(1); }
+  #clock.sky-dawn { --acc: 255,186,140; }
+  #clock.sky-day  { --acc: 255,214,120; }
+  #clock.sky-dusk { --acc: 255,160,122; }
+
+  /* sky layers, back to front: gradient, stars, glow, weather veil (it dims the glow and the stars too) */
+  #sky, #stars, #glow, #veil { position: absolute; pointer-events: none; }
+  #sky, #stars, #veil { left: 0; top: 0; right: 0; bottom: 0; }
+  #sky { background: linear-gradient(180deg, #050816 0%, #0A1230 58%, #17244C 100%); }
+  .sky-dawn #sky { background: linear-gradient(180deg, #0F1336 0%, #3B2B5E 46%, #9A5470 78%, #E39462 100%); }
+  .sky-day #sky  { background: linear-gradient(180deg, #0B2D55 0%, #17508A 52%, #3A80BD 100%); }
+  .sky-dusk #sky { background: linear-gradient(180deg, #0B0F2C 0%, #34234F 46%, #8E425C 78%, #D4704E 100%); }
+  #stars { display: none; bottom: 30%; }
+  .sky-night.wx-clear #stars { display: block; }
+  #glow { left: 78%; top: 16%; width: calc(96 * var(--u)); height: calc(96 * var(--u)); margin: calc(-48 * var(--u)) 0 0 calc(-48 * var(--u));
+          border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--acc),.34), rgba(var(--acc),.12) 42%, rgba(var(--acc),0)); }
+  .sky-day #glow { background: radial-gradient(closest-side, rgba(255,247,222,.4), rgba(255,240,205,.13) 44%, rgba(255,240,205,0)); }
+  .sky-night #glow { opacity: .5; }
+  #veil { opacity: 0; }
+  .wx-cloud #veil { opacity: .52; background: linear-gradient(180deg, #27313F 0%, #4A5868 100%); }
+  .wx-fog #veil   { opacity: .62; background: linear-gradient(180deg, #3A4350 0%, #7D8995 100%); }
+  .wx-rain #veil  { opacity: .6;  background: linear-gradient(180deg, #121A26 0%, #34465A 100%); }
+  .wx-storm #veil { opacity: .74; background: linear-gradient(180deg, #0A0C14 0%, #262C3D 100%); }
+  .wx-snow #veil  { opacity: .45; background: linear-gradient(180deg, #4B5D72 0%, #A3B5C7 100%); }
+  .sky-night #veil { opacity: .32; }   /* a grey night, not a lit one */
+  #ctop, #hero, #dayrow, #sunline, #wx { position: relative; flex: none; }   /* above the sky layers */
+
+  /* top row: where and how; the dot is the link to the PC (red while it is gone) */
+  #ctop { display: flex; align-items: center; height: calc(5.4 * var(--u)); }
+  .chip { display: inline-flex; flex: none; align-items: center; height: calc(5 * var(--u)); box-sizing: border-box;
+          padding: 0 calc(1.8 * var(--u)); border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+          font-size: calc(2.3 * var(--u)); font-weight: 500; color: rgba(255,255,255,.92); white-space: nowrap; }
+  #place { max-width: 40%; }
+  #place::before { content: ""; flex: none; width: calc(1 * var(--u)); height: calc(1 * var(--u)); border-radius: 50%;
+                   margin-right: calc(1.1 * var(--u)); background: rgb(var(--acc)); box-shadow: 0 0 0 calc(.55 * var(--u)) rgba(var(--acc),.22); }
+  #city { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #place .off { display: none; }
+  #place.none { display: none; }
+  body.offline #place { display: inline-flex; }
+  body.offline #place::before { background: var(--danger); box-shadow: 0 0 0 calc(.55 * var(--u)) rgba(255,107,94,.22); }
+  body.offline #city { display: none; }
+  body.offline #place .off { display: inline; }
+  #ctop #cbat span { height: calc(5 * var(--u)); box-sizing: border-box; margin-right: 0; margin-left: calc(1 * var(--u));
+                     padding: 0 calc(1.6 * var(--u)); font-size: calc(2.2 * var(--u));
+                     background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.1); }
+  #ctop #cbat svg { color: rgba(255,255,255,.7); }
+  #ctop #cbat .low, #ctop #cbat .low svg { color: #FFB3AB; }
+  #focusnote { display: none; margin-left: calc(1.2 * var(--u)); color: var(--signal);
+               background: rgba(255,197,61,.12); border-color: rgba(255,197,61,.3); }
+  body.focus #focusnote { display: inline-flex; }
+  #ctop .fill { flex: 1; }
+  #fmt { display: flex; flex: none; padding: calc(.4 * var(--u)); border-radius: 999px;
+         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); }
+  #fmt button { height: calc(4.2 * var(--u)); padding: 0 calc(1.7 * var(--u)); border: 0; border-radius: 999px; background: none;
+                font-family: var(--mono); font-size: calc(1.9 * var(--u)); font-weight: 500; color: rgba(255,255,255,.62); }
+  #fmt button[aria-pressed="true"] { background: rgba(255,255,255,.94); color: #0A1328; }
+  #back { margin-left: calc(1.2 * var(--u)); padding-left: calc(1.3 * var(--u)); color: rgba(255,255,255,.78); }
+  #back svg { width: calc(2.4 * var(--u)); height: calc(2.4 * var(--u)); margin-right: calc(.5 * var(--u)); }
+
+  /* the hero: big mono digits, a dim colon, the seconds in a lit box (AM/PM above it in 12 h) */
+  #hero { display: flex; align-items: flex-end; margin-top: auto; }   /* the slack splits above the hero and above the band */
+  /* --fit: set by fitHero() when Android's font size setting (it zooms all WebView text) would push the digits off screen */
+  #dtime { display: flex; margin: -.05em 0 -.02em -.04em; font-family: var(--mono); font-size: calc(40 * var(--u) * var(--fit, 1)); font-weight: 300;
+           line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+  .sky-night #dtime { color: #E4E9FF; }   /* a touch softer in a dark room */
+  .dg { position: relative; display: block; overflow: hidden; }
+  .dg i { display: block; font-style: normal; }
+  .dg.col { margin: 0 -.14em; font-weight: 100; color: rgba(255,255,255,.3); }
+  body.focus #dtime { color: var(--signal); }
+  body.focus .dg.col { color: rgba(255,197,61,.45); }
+  /* a new minute rolls in from below; the old digit leaves upwards (composited transform + opacity only) */
+  .dg .in { animation: digIn .55s var(--ease) backwards; }
+  .dg .out { position: absolute; left: 0; top: 0; animation: digOut .55s var(--ease) forwards; }
+  @keyframes digIn { from { transform: translateY(58%); opacity: 0; } }
+  @keyframes digOut { to { transform: translateY(-58%); opacity: 0; } }
+  #dside { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 calc(4.6 * var(--u)) calc(2.2 * var(--u)); }
+  #ampm { margin: 0 0 calc(1 * var(--u)) calc(.4 * var(--u)); font-family: var(--mono); font-size: calc(2.6 * var(--u)); font-weight: 500;
+          color: rgba(255,255,255,.8); }
+  #dsec { padding: calc(1.1 * var(--u)) calc(1.3 * var(--u)); border-radius: calc(1.8 * var(--u));
+          font-family: var(--mono); font-size: calc(4.6 * var(--u)); font-weight: 500; line-height: 1;
+          color: rgb(var(--acc)); background: rgba(var(--acc),.14); border: 1px solid rgba(var(--acc),.3); }
+  #ampm:empty, #dsec:empty { display: none; }
+
+  #dayrow { display: flex; align-items: baseline; justify-content: space-between; margin-top: calc(1.6 * var(--u)); }
+  .wx-none #dayrow { margin-bottom: auto; }   /* no weather (yet): the time sits in the middle */
+  #date { font-size: calc(3.4 * var(--u)); color: rgba(255,255,255,.95); }
+  #daynote { margin-left: calc(2 * var(--u)); font-size: calc(2.3 * var(--u)); color: rgba(255,255,255,.72); white-space: nowrap; }
+
+  /* the day as a line: 00:00 → 24:00, daylight lit from sunrise to sunset, a dot at now */
+  #sunline { height: calc(5.6 * var(--u)); margin-top: calc(1.8 * var(--u)); }
+  #sunline .track { position: absolute; left: 0; right: 0; top: calc(1 * var(--u)); height: calc(.6 * var(--u));
+                    border-radius: 99px; background: rgba(255,255,255,.14); }
+  #daylight { position: absolute; top: 0; bottom: 0; border-radius: inherit;
+              background: linear-gradient(90deg, rgba(255,160,110,.85), rgba(255,232,160,.95) 50%, rgba(255,150,110,.85)); }
+  #sunnow { position: absolute; top: calc(1.3 * var(--u)); width: calc(1.8 * var(--u)); height: calc(1.8 * var(--u));
+            margin: calc(-.9 * var(--u)) 0 0 calc(-.9 * var(--u)); border-radius: 50%; background: #fff;
+            box-shadow: 0 0 0 calc(.6 * var(--u)) rgba(var(--acc),.38), 0 0 calc(2.2 * var(--u)) rgba(var(--acc),.7); }
+  .sunlbl { position: absolute; top: calc(2.6 * var(--u)); display: flex; align-items: center; transform: translateX(-50%);
+            font-family: var(--mono); font-size: calc(1.9 * var(--u)); color: rgba(255,255,255,.75); white-space: nowrap; }
+  .sunlbl svg { width: calc(2.5 * var(--u)); height: calc(2.5 * var(--u)); margin-right: calc(.6 * var(--u)); stroke-width: 1.8; }
+
+  /* weather: one glass band; now on the left, the details, then the next hours */
+  #wx { display: none; align-items: stretch; margin-top: auto; padding: calc(2.2 * var(--u)) calc(2.4 * var(--u));
+        border-radius: calc(3.4 * var(--u)); background: rgba(3,7,20,.36); border: 1px solid rgba(255,255,255,.12);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  #wxnow { flex: none; display: flex; align-items: center; }
+  #wxicon { flex: none; display: flex; align-items: center; justify-content: center; width: calc(11 * var(--u)); height: calc(11 * var(--u));
+            margin-right: calc(2.2 * var(--u)); border-radius: calc(2.6 * var(--u)); background: rgba(255,255,255,.09);
+            color: rgb(var(--acc)); }
+  #wxicon svg { width: calc(6.6 * var(--u)); height: calc(6.6 * var(--u)); stroke-width: 1.5; }
+  #temp { font-family: var(--mono); font-size: calc(8 * var(--u)); font-weight: 300; line-height: 1; letter-spacing: -.05em; }
+  #cond { max-width: calc(26 * var(--u)); margin-top: calc(.5 * var(--u)); font-size: calc(2.4 * var(--u)); color: rgba(255,255,255,.9);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hilo { display: flex; align-items: center; margin-top: calc(1 * var(--u)); font-size: calc(2.1 * var(--u));
+          color: rgba(255,255,255,.72); white-space: nowrap; }
+  #hilo b { margin-right: calc(1.2 * var(--u)); padding: calc(.5 * var(--u)) calc(1.1 * var(--u)); border-radius: 99px;
+            background: rgba(255,255,255,.1); font-family: var(--mono); font-size: calc(1.9 * var(--u)); font-weight: 500; color: #fff; }
+  .wxsep { flex: none; width: 1px; margin: 0 calc(2.6 * var(--u)); background: rgba(255,255,255,.12); }
+  #wxstats { flex: none; display: flex; flex-direction: column; justify-content: center; }
+  .stat { display: flex; align-items: center; justify-content: space-between; font-size: calc(2.1 * var(--u));
+          color: rgba(255,255,255,.72); white-space: nowrap; }
+  .stat + .stat { margin-top: calc(1.6 * var(--u)); }
+  .stat > span { margin-right: calc(2.6 * var(--u)); }
+  .stat b { display: flex; align-items: center; font-family: var(--mono); font-size: calc(2.2 * var(--u)); font-weight: 500; color: #fff; }
+  .stat b svg { width: calc(2.2 * var(--u)); height: calc(2.2 * var(--u)); margin-right: calc(.6 * var(--u)); stroke-width: 2.2; }
+  .stat b i { margin-left: calc(.9 * var(--u)); font-family: "Roboto", sans-serif; font-style: normal; font-weight: 400;
+              font-size: calc(2.1 * var(--u)); color: rgba(255,255,255,.72); }
+  #hours { flex: 1; display: flex; justify-content: flex-end; min-width: 0; }
+  .hr { flex: 1 1 0; max-width: calc(13.6 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        padding: calc(1.5 * var(--u)) 0 calc(1.4 * var(--u)); box-sizing: border-box; border-radius: calc(2.2 * var(--u));
+        background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+  .hr + .hr { margin-left: calc(1.2 * var(--u)); }
+  .hr.now { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.24); }
+  .hr span { font-family: var(--mono); font-size: calc(1.9 * var(--u)); color: rgba(255,255,255,.75); }
+  .hr.now span { font-family: "Roboto", sans-serif; font-size: calc(2.1 * var(--u)); font-weight: 500; color: #fff; }
+  .hr svg { width: calc(4.4 * var(--u)); height: calc(4.4 * var(--u)); stroke-width: 1.6; }
+  .hr em { margin-top: calc(-.6 * var(--u)); font-family: var(--mono); font-style: normal; font-size: calc(1.6 * var(--u)); color: #9CD0FF; }
+  .hr b { font-family: var(--mono); font-size: calc(2.8 * var(--u)); font-weight: 500; letter-spacing: -.03em; }
+
+  /* --- toasts: quiet feedback ------------------------------------------- */
+  #toasts { position: fixed; left: 0; right: 0; bottom: calc(3.5 * var(--u)); display: flex; flex-direction: column;
+            align-items: center; pointer-events: none; }
+  .toast { margin-top: calc(1 * var(--u)); padding: calc(1.5 * var(--u)) calc(2.6 * var(--u)); border-radius: 999px; background: #2A3340; color: var(--ink);
+           font-size: calc(2.4 * var(--u)); font-weight: 500; box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+           opacity: 0; transform: translate3d(0,calc(2 * var(--u)),0) scale(.96);
+           transition: opacity .3s var(--ease), transform .4s var(--spring); }
+  .toast.in { opacity: 1; transform: none; }
+  .toast.err { background: #3A2326; color: #FFD3CF; }
+
+  /* --- alert: the one loud thing ------------------------------------------ */
+  #note { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center;
+          justify-content: center; text-align: center; padding: 8vw; box-sizing: border-box;
+          background: var(--signal); color: #171A1F; font-size: calc(7.6 * var(--u)); font-weight: 500;
+          line-height: 1.12; letter-spacing: -.01em;
+          opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s; }
+  #note span { transform: scale(.9); transition: transform .5s var(--spring); }
+  #note.show { opacity: 1; visibility: visible; animation: notePulse 1.1s ease-in-out .3s 3; }
+  #note.show span { transform: none; }
+  #note::after { content: attr(data-hint); position: absolute; left: 0; right: 0; bottom: calc(4.5 * var(--u));
+                 font-size: calc(2.3 * var(--u)); font-weight: 400; opacity: .7; }
+  @keyframes notePulse { 50% { background: #EDA900; } }
+
+  /* --- portrait (phones): sizes are in vmin, so only the layout changes here --- */
+  @media (orientation: portrait) {
+    #bar { height: auto; flex-wrap: wrap; padding: calc(2.5 * var(--u)) 3vw calc(1 * var(--u)); }
+    #load, #off { margin-right: 0; }
+    #tabs.many, body.infolder #crumb { order: 9; width: 100%; margin-top: calc(2 * var(--u)); box-sizing: border-box;
+                                        overflow-x: auto; scrollbar-width: none; }
+    #tabs::-webkit-scrollbar { display: none; }
+    #tabs button { flex: 1 0 auto; }
+    /* the clock stacks on phones: smaller digits, date and day note on two lines, the band in three rows */
+    #clock { padding: calc(5 * var(--u)) 6vw; }
+    #ctop { flex-wrap: wrap; height: auto; }
+    #ctop #cbat { display: none; }
+    #back .lbl { display: none; }
+    #dtime { font-size: calc(15.5 * var(--u) * var(--fit, 1)); }
+    #dside { margin: 0 0 calc(1.6 * var(--u)) calc(1.2 * var(--u)); }
+    #dsec { font-size: calc(3 * var(--u)); }
+    #dayrow { flex-direction: column; align-items: flex-start; }
+    #daynote { margin: calc(.8 * var(--u)) 0 0; }
+    #wx { flex-wrap: wrap; }
+    #wxnow { width: 100%; }
+    .wxsep { display: none; }
+    #wxstats { width: 100%; flex-direction: row; justify-content: space-between; margin: calc(2.4 * var(--u)) 0;
+               padding: calc(2 * var(--u)) 0; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); }
+    .stat { flex-direction: column; align-items: flex-start; }
+    .stat + .stat { margin-top: 0; }
+    .stat > span { margin: 0 0 calc(.6 * var(--u)); }
+    #hours { flex: 0 0 100%; justify-content: space-between; }
+    .hr { width: 23%; height: calc(19 * var(--u)); }
+    .hr + .hr { margin-left: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #note.show, #pages.intro { animation: none; }
+    #track, #pill, #clock, .toast, #pages, #folder { transition-duration: .01s; }
+    #folder.swap { animation: none; }
+    .dg .in { animation: none; }
+    .dg .out { display: none; }
+  }
+  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+</style>
+</head>
+<body class="offline">
+<div id="bar">
+  <div id="time">--:--</div>
+  <div id="bat" aria-label="deck.bluetooth_battery"></div>
+  <div id="sub"></div>
+  <div id="load" aria-label="deck.pc_load">
+    <div class="meter" id="cpu">CPU<b>–</b><i><s></s></i></div>
+    <div class="meter" id="ram">RAM<b>–</b><i><s></s></i></div>
+  </div>
+  <div id="off" role="status">common.no_connection_pc</div>
+  <nav id="tabs" aria-label="common.pages"><span id="pill"></span></nav>
+  <button id="crumb" type="button" aria-label="deck.back_top_page"></button>
+</div>
+<div id="focusbar" aria-hidden="true"><i></i></div>
+<div id="view"><div id="pages"><div id="track"></div></div><section id="folder" class="page" aria-hidden="true"></section></div>
+
+<div id="clock" aria-hidden="true">
+  <div id="sky"></div><div id="stars"></div><div id="glow"></div><div id="veil"></div>
+  <div id="ctop">
+    <div id="place" class="chip none"><span id="city"></span><span class="off">common.no_connection_pc</span></div>
+    <div id="cbat" aria-label="deck.bluetooth_battery"></div>
+    <div id="focusnote" class="chip">deck.focus_session_running</div>
+    <div class="fill"></div>
+    <div id="fmt" role="group" aria-label="deck.clock_format">
+      <button type="button" data-h="24" aria-pressed="true">24H</button><button type="button" data-h="12" aria-pressed="false">12H</button>
+    </div>
+    <button id="back" class="chip" type="button" aria-label="deck.back_keys">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="lbl">common.back</span>
+    </button>
+  </div>
+  <div id="hero"><div id="dtime" role="timer"></div><div id="dside"><span id="ampm"></span><span id="dsec"></span></div></div>
+  <div id="dayrow"><span id="date"></span><span id="daynote"></span></div>
+  <div id="sunline" aria-hidden="true">
+    <i class="track"><i id="daylight"></i></i><i id="sunnow"></i>
+    <span class="sunlbl" id="sunup"></span><span class="sunlbl" id="sundown"></span>
+  </div>
+  <div id="wx">
+    <div id="wxnow"><span id="wxicon"></span><div><div id="temp"></div><div id="cond"></div><div id="hilo"></div></div></div>
+    <div class="wxsep"></div>
+    <div id="wxstats"></div>
+    <div class="wxsep"></div>
+    <div id="hours"></div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="note" role="alert" data-hint="deck.tap_close"><span></span></div>
+
+<script src="/i18n.js"></script>
+
+<script>
+// ES5 on purpose: the tablet's WebView is Chrome 79.
+var IDLE_MS = 60000, WX_MS = 15 * 60000, SLEEP_AFTER_MS = 60000, HOLD_MS = 650;
+var pages = [], page = 0, sig = "", seen = null, keys = [];
+var focusLeft = 0, focusLen = 0, lastTouch = Date.now(), view = "deck";
+var loc = null, wx = null, wxAt = 0, audio = null;
+var offlineSince = 0, slept = false, stale = false;
+function $(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+// 24 h or 12 h: deck.json "hour12" (the clock's 24H/12H switch saves it); without it, what the language uses
+var hour12 = null, hour12At = 0;
+var LANG12 = (function () { try { return !!new Intl.DateTimeFormat(LANG, { hour: "numeric" }).resolvedOptions().hour12; } catch (e) { return false; } })();
+function is12() { return hour12 === null ? LANG12 : hour12; }
+function hm(d) { var h = d.getHours(); return (is12() ? h % 12 || 12 : pad(h)) + ":" + pad(d.getMinutes()); }
+// "08:29" (wall clock) → "08:29" or "8:29 AM"; full hours from the forecast drop their ":00" in 12 h ("2 PM")
+function clockText(s) {
+  if (!is12()) return s;
+  var h = +s.slice(0, 2), m = s.slice(3, 5);
+  return (h % 12 || 12) + (m === "00" ? "" : ":" + m) + (h < 12 ? " AM" : " PM");
+}
+function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+// Line icons, 24x24 (Lucide-style geometry, drawn here so nothing loads from the internet)
+var SPK = '<path d="M11 5 6 9H2v6h4l5 4z"/>';
+var SCR = '<rect x="2" y="4" width="20" height="14" rx="2"/>';
+var SUN = '<circle cx="12" cy="12" r="4"/>';
+var ICONS = {
+  prev: '<path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/>',
+  next: '<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>',
+  play_pause: '<path d="m4 5 8 7-8 7z"/><path d="M16 5v14M20 5v14"/>',
+  mute: SPK + '<path d="m22 9-6 6M16 9l6 6"/>',
+  vol_down: SPK + '<path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+  vol_up: SPK + '<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  focus: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  timer: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  terminal: '<path d="m4 17 6-6-6-6M12 19h8"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 17v5"/>',
+  mic_off: '<path d="m2 2 20 20"/><path d="M18.89 13.23A7 7 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
+  headphones_off: '<path d="M21 14h-1.343"/><path d="M9.128 3.47A9 9 0 0 1 21 12v3.343"/><path d="m2 2 20 20"/><path d="M20.414 20.414A2 2 0 0 1 19 21h-1a2 2 0 0 1-2-2v-3"/><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 2.636-6.364"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  video: '<path d="m22 8-6 4 6 4z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  power: '<path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+  restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+  cancel: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+  tasks: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  desk_prev: SCR + '<path d="m13 8-3 3 3 3M8 22h8"/>',
+  desk_next: SCR + '<path d="m11 8 3 3-3 3M8 22h8"/>',
+  snap_left: '<path d="M3 5a2 2 0 0 1 2-2h7v18H5a2 2 0 0 1-2-2z" fill="currentColor" fill-opacity=".3" stroke="none"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
+  snap_right: '<path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7z" fill="currentColor" fill-opacity=".3" stroke="none"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  minimize: '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
+  switch: '<path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/>',
+  move_screen: '<rect x="2" y="4" width="13" height="11" rx="2"/><path d="M5 19h7M17 7h5v5M22 7l-6 6"/>',
+  cast: '<path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4M2 20h.01"/>',
+  close: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+  notepad: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  sun: SUN + '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  sun_dim: SUN + '<path d="M12 4h.01M20 12h.01M12 20h.01M4 12h.01M17.7 6.3h.01M17.7 17.7h.01M6.3 17.7h.01M6.3 6.3h.01"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>',
+  rain: '<path d="M16 13V21M8 13v8M12 15v8"/><path d="M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/>',
+  snow: '<path d="M20 17.6A5 5 0 0 0 18 8h-1.3A8 8 0 1 0 4 16.3M8 16h.01M8 20h.01M12 18h.01M12 22h.01M16 16h.01M16 20h.01"/>',
+  storm: '<path d="M19 16.9A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3"/><path d="m13 11-4 6h6l-4 6"/>',
+  mouse: '<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>',
+  keyboard: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8"/>',
+  headphones: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+  // filled brand logo (Simple Icons, CC0): its own fill beats the inherited `fill: none`
+  discord: '<path fill="currentColor" stroke="none" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>',
+  wifi: '<path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  tablet: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M17 12h.01"/>',
+  gamepad: '<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 1.8L9 15h6l1.6 1.8A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z"/>',
+  bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
+  fog: '<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2M16 17H7M17 21H9"/>',
+  sun_cloud: '<path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.13"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+  moon_cloud: '<path d="M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z"/><path d="M10.1 9A6 6 0 0 1 16 4a4 4 0 0 0 6 6 6 6 0 0 1-3 5.2"/>',
+  sunrise: '<path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>',
+  sunset: '<path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"/>',
+  arrow: '<path d="M12 19V5M5 12l7-7 7 7"/>'
+};
+function icon(name) {
+  if (ICONS[name]) return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+  var s = document.createElement("span"); s.className = "glyph"; s.textContent = name || ""; // emoji or text fallback
+  s.setAttribute("aria-hidden", "true"); return s.outerHTML;
+}
+
+// --- clock face: the night sky and the moon --------------------------------------
+(function buildStars() {   // fixed seed: the same sky on every wake, nothing twinkles (no frames spent)
+  var s = "", seed = 11;
+  function rnd() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+  for (var i = 0; i < 64; i++) {
+    s += '<circle cx="' + (rnd() * 1000).toFixed(1) + '" cy="' + (rnd() * 420).toFixed(1) + '" r="' + (.7 + rnd() * 1.3).toFixed(2) +
+         '" opacity="' + (.2 + rnd() * .6).toFixed(2) + '"/>';
+  }
+  $("stars").innerHTML = '<svg viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">' +
+    '<g fill="#fff" stroke="none">' + s + '</g></svg>';
+})();
+// The moon as it looks tonight: the lit part from its phase (days since the new moon of 2000-01-06 18:14 UTC).
+function moonIcon(ms) {
+  var f = ((ms / 864e5 - 10962.7597) / 29.530588853) % 1;
+  if (f < 0) f += 1;
+  var wax = f < .5, x = Math.cos(f * 2 * Math.PI) * 8;
+  var lit = "M12 4A8 8 0 0 " + (wax ? 1 : 0) + " 12 20A" + Math.abs(x).toFixed(2) + " 8 0 0 " + ((x > 0) === wax ? 0 : 1) + " 12 4Z";
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity=".14" ' +
+         'stroke="currentColor" stroke-opacity=".4" stroke-width="1"/><path d="' + lit + '" fill="currentColor" stroke="none"/></svg>';
+}
+
+// The big digits: one slot per character; a changed digit rolls in (new from below, old out upwards).
+function setDigits(el, s, roll) {
+  var slots = el.children, i;
+  if (slots.length !== s.length) {   // first draw, or 24 h ↔ 12 h / focus countdown changed the shape: no motion
+    var h = "";
+    for (i = 0; i < s.length; i++) h += '<span class="dg' + (s.charAt(i) === ":" ? " col" : "") + '"><i>' + s.charAt(i) + "</i></span>";
+    el.innerHTML = h;
+    return;
+  }
+  for (i = 0; i < s.length; i++) {
+    var c = s.charAt(i), was = slots[i].lastChild.textContent;
+    if (was === c) continue;
+    slots[i].className = "dg" + (c === ":" ? " col" : "");
+    slots[i].innerHTML = roll ? '<i class="out">' + was + '</i><i class="in">' + c + "</i>" : "<i>" + c + "</i>";
+  }
+}
+
+// --- weather (Open-Meteo via the PC's /weather: the tablet often has no internet; only the coordinates are sent) ----
+// [last WMO code of the group, text, day icon, night icon, sky]
+var WMO = [[0, t("deck.clear"), "sun", "moon", "clear"], [2, t("deck.partly_cloudy"), "sun_cloud", "moon_cloud", "clear"],
+           [3, t("deck.cloudy"), "cloud", "cloud", "cloud"], [48, t("deck.fog"), "fog", "fog", "fog"],
+           [57, t("deck.drizzle"), "rain", "rain", "rain"], [67, t("deck.rain"), "rain", "rain", "rain"],
+           [77, t("deck.snow"), "snow", "snow", "snow"], [82, t("deck.showers"), "rain", "rain", "rain"],
+           [86, t("deck.snow_showers"), "snow", "snow", "snow"], [99, t("deck.thunderstorm"), "storm", "storm", "storm"]];
+function wmo(code) { for (var i = 0; i < WMO.length; i++) if (code <= WMO[i][0]) return WMO[i]; return WMO[WMO.length - 1]; }
+function wxIcon(code, day, ms) { var w = wmo(code); return day ? icon(w[2]) : w[3] === "moon" ? moonIcon(ms) : icon(w[3]); }
+
+function fetchWeather() {
+  if (!loc || Date.now() - wxAt < WX_MS) return;
+  wxAt = Date.now();
+  req("GET", "/weather",
+      // failed (PC offline, no internet): try again in a minute, not on every state update
+      function (err, body) { if (!err) { try { wx = JSON.parse(body); drawInfo(); } catch (e) {} } else wxAt = Date.now() - WX_MS + 60000; });
+}
+
+// Forecast times are wall-clock times at the location ("2026-12-13T08:29"); utc_offset_seconds turns them into instants.
+function wxMs(s) {
+  return Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)) - wx.utc_offset_seconds * 1000;
+}
+function wxStamp(ms) { return new Date(ms + wx.utc_offset_seconds * 1000).toISOString().slice(0, 16); }   // instant → "…T18:19" there
+function span(ms) {
+  var m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60);
+  return h ? t("deck.duration_hm", h, m % 60) : t("deck.duration_m", m);
+}
+
+var TWILIGHT = 45 * 60000;   // dawn and dusk colours: from 45 min before to 45 min after the sun crosses the horizon
+// Today's sun at the location (ms): sunrise, sunset, tomorrow's sunrise and midnight; null without a forecast.
+function sunToday(now) {
+  var dd = wx && wx.daily;
+  if (!dd || !dd.sunrise) return null;
+  var i = Math.max(0, dd.time.indexOf(wxStamp(now).slice(0, 10))), up = wxMs(dd.sunrise[i]);
+  return { i: i, up: up, down: wxMs(dd.sunset[i]), next: dd.sunrise[i + 1] ? wxMs(dd.sunrise[i + 1]) : up + 864e5,
+           day0: wxMs(dd.time[i] + "T00:00") };
+}
+function skyPhase(now, sun) {
+  if (!sun) { var h = new Date(now).getHours(); return h >= 8 && h < 18 ? "day" : "night"; }   // no forecast yet
+  if (Math.abs(now - sun.up) < TWILIGHT) return "dawn";
+  if (Math.abs(now - sun.down) < TWILIGHT) return "dusk";
+  return now > sun.up && now < sun.down ? "day" : "night";
+}
+
+// Once a minute (and on show): sky colours, sun line, weather band and the deck's top bar.
+function drawInfo() {
+  var now = Date.now(), d = new Date(now), ds = d.toLocaleDateString(LANG, { weekday: "long", day: "numeric", month: "long" });
+  setText($("city"), loc ? loc.name : "");
+  setClassName($("place"), "chip" + (loc ? "" : " none"));
+  setText($("date"), ds.charAt(0).toUpperCase() + ds.slice(1));
+  var c = wx && wx.current, sun = c ? sunToday(now) : null, phase = skyPhase(now, sun);
+  setClassName($("clock"), "sky-" + phase + " wx-" + (c ? wmo(c.weather_code)[4] : "none"));
+  drawSky(now, sun, phase);
+  $("wx").style.display = c ? "flex" : "none";
+  var top = loc ? "<b>" + esc(loc.name) + "</b>" : "";
+  if (!c) { setHTML($("sub"), top); return; }
+  var w = wmo(c.weather_code), day = c.is_day === 1, temp = deg(c.temperature_2m), nowIcon = wxIcon(c.weather_code, day, now);
+  setHTML($("sub"), top + nowIcon + esc(temp + " " + w[1].toLowerCase()));
+  setHTML($("wxicon"), nowIcon);
+  setText($("temp"), temp);
+  setText($("cond"), w[1]);
+  var dd = wx.daily, i = sun ? sun.i : 0, hi = deg(dd.temperature_2m_max[i]), lo = deg(dd.temperature_2m_min[i]);
+  setHTML($("hilo"), '<b aria-label="' + t("deck.max") + " " + hi + ", " + t("deck.min") + " " + lo + '">' + hi + " / " + lo + "</b>" +
+    t("deck.feels_like", deg(c.apparent_temperature)));
+  var uv = Math.round(c.uv_index);
+  var uvText = t(uv < 3 ? "deck.uv_low" : uv < 6 ? "deck.uv_moderate" : uv < 8 ? "deck.uv_high" : uv < 11 ? "deck.uv_very_high" : "deck.uv_extreme");
+  var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + Math.round(c.wind_direction_10m + 180) + 'deg)">' +
+    ICONS.arrow + "</svg>";   // where the wind blows to (the API gives where it comes from)
+  setHTML($("wxstats"), stat(t("deck.humidity"), c.relative_humidity_2m + "%") +
+    stat(t("deck.wind"), arrow + Math.round(c.wind_speed_10m) + " km/h") + stat(t("deck.uv_index"), uv + "<i>" + uvText + "</i>"));
+  drawHours(now, c, day);
+}
+function stat(label, value) { return '<div class="stat"><span>' + label + "</span><b>" + value + "</b></div>"; }
+
+// Whole degrees with a real minus sign (−3°, not -3°); never "-0°".
+function deg(n) { return String(Math.round(n) || 0).replace("-", "\u2212") + "°"; }
+
+// Now and every 3 h after it, half a day ahead; the chance of rain only when it matters (≥ 20 %).
+function drawHours(now, c, day) {
+  var H = wx.hourly, h0 = H ? H.time.indexOf(wxStamp(now).slice(0, 13) + ":00") : -1, out = "";
+  for (var k = 0; k < 5 && h0 >= 0 && h0 + k * 3 < H.time.length; k++) {
+    var j = h0 + k * 3, code = k ? H.weather_code[j] : c.weather_code, rain = H.precipitation_probability[j];
+    var temp = deg(k ? H.temperature_2m[j] : c.temperature_2m), when = k ? clockText(H.time[j].slice(11, 16)) : t("deck.now");
+    out += '<div class="hr' + (k ? "" : " now") + '" role="img" aria-label="' + when + ", " + wmo(code)[1] + ", " + temp +
+      (rain >= 20 ? ", " + t("deck.rain_chance", rain + "%") : "") + '"><span>' + when + "</span>" +
+      wxIcon(code, k ? H.is_day[j] === 1 : day, wxMs(H.time[j])) + (rain >= 20 ? "<em>" + rain + "%</em>" : "") + "<b>" + temp + "</b></div>";
+  }
+  setHTML($("hours"), out);
+}
+
+// The glow rides the sun's arc (left horizon at sunrise, high at noon, right at sunset); at night it is the moon's, up right.
+// The line under the date is the whole day: lit from sunrise to sunset, with a dot at now.
+function drawSky(now, sun, phase) {
+  var g = $("glow").style, line = $("sunline");
+  if (!sun || phase === "night") { g.left = "78%"; g.top = "16%"; }
+  else {
+    var p = Math.max(-.08, Math.min(1.08, (now - sun.up) / (sun.down - sun.up)));
+    g.left = (8 + 84 * p).toFixed(1) + "%";
+    g.top = (86 - Math.sin(Math.max(0, Math.min(1, p)) * Math.PI) * 72).toFixed(1) + "%";
+  }
+  if (!sun) { line.style.display = "none"; setText($("daynote"), ""); return; }
+  var pct = function (ms) { return Math.max(0, Math.min(100, (ms - sun.day0) / 864e5 * 100)).toFixed(2) + "%"; };
+  var dd = wx.daily, up = $("sunup"), down = $("sundown");
+  line.style.display = "";
+  $("daylight").style.left = pct(sun.up);
+  $("daylight").style.width = ((sun.down - sun.up) / 864e5 * 100).toFixed(2) + "%";
+  $("sunnow").style.left = pct(now);
+  up.style.left = pct(sun.up);
+  down.style.left = pct(sun.down);
+  setHTML(up, icon("sunrise") + clockText(dd.sunrise[sun.i].slice(11, 16)));
+  setHTML(down, icon("sunset") + clockText(dd.sunset[sun.i].slice(11, 16)));
+  setText($("daynote"), now < sun.up ? t("deck.sunrise_in", span(sun.up - now)) :
+    now < sun.down ? t("deck.daylight_left", span(sun.down - now)) : t("deck.sunrise_in", span(sun.next - now)));
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+function bold(text) { var b = document.createElement("b"); b.textContent = text; return b; }
+// Only touch the DOM on change: these run every minute, and an unchanged write would still repaint.
+function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+function setClassName(el, c) { if (el.className !== c) el.className = c; }
+
+// --- clock + idle -----------------------------------------------------------
+function bigTime(d) { return focusLeft > 0 ? pad(Math.floor(focusLeft / 60)) + ":" + pad(focusLeft % 60) : hm(d); }
+// The clock face, every second while it shows (hidden, it costs nothing). `roll`: changed digits roll in.
+var faceShape = "";
+function drawFace(d, roll) {
+  var focusing = focusLeft > 0, big = bigTime(d);
+  setDigits($("dtime"), big, roll && !focusing);   // a focus countdown changes every second: no rolling
+  setText($("dsec"), focusing ? "" : pad(d.getSeconds()));
+  setText($("ampm"), focusing || !is12() ? "" : d.getHours() < 12 ? "AM" : "PM");
+  var shape = big.length + (focusing ? "f" : "");
+  if (shape !== faceShape) { faceShape = shape; fitHero(); }
+}
+// Android's font size setting zooms all text in the WebView (115 % on the reference tablet), which could push the
+// digits and the seconds box off the screen: shrink the digits until they fit. Only measured when the shape changes.
+function fitHero() {
+  var t = $("dtime"), hero = $("hero");
+  t.style.setProperty("--fit", "1");
+  var h = hero.getBoundingClientRect(), side = $("dside").getBoundingClientRect().right - t.getBoundingClientRect().right;
+  var k = (h.width - side) / (t.getBoundingClientRect().right - h.left);
+  if (k < 1) t.style.setProperty("--fit", (k * .99).toFixed(3));
+}
+function tick() {
+  var d = new Date();
+  if (view === "clock") drawFace(d, true);
+  setText($("time"), bigTime(d));   // runs every second: only touch the DOM on change
+  if (focusLeft > 0) focusLeft--;
+  var fb = "scaleX(" + (focusLen ? focusLeft / focusLen : 0) + ")", bar = $("focusbar").firstChild;
+  if (bar.style.transform !== fb) bar.style.transform = fb;
+  var stay = stack.some(function (p) { var n = node(p); return n && n.stay; });   // Discord folder open
+  if (view === "deck" && !press && !stay && Date.now() - lastTouch > IDLE_MS) setView("clock");
+  setClass("focus", focusLeft > 0);
+  if (d.getSeconds() === 0) drawInfo();
+}
+
+function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+function setClass(name, on) { document.body.classList[on ? "add" : "remove"](name); }
+function setView(v) {
+  view = v;
+  if (v === "clock") { drawInfo(); drawFace(new Date(), false); }
+  setClass("clock", v === "clock");
+  $("clock").setAttribute("aria-hidden", v === "clock" ? "false" : "true");
+}
+function drawFmt() {
+  var b = $("fmt").children;
+  for (var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-h") === "12") === is12()));
+}
+function setHour12(on) {
+  hour12 = on;
+  drawFmt();
+  var d = new Date();
+  setText($("time"), bigTime(d));
+  if (view === "clock") drawFace(d, false);
+  drawInfo();
+}
+// The 24H/12H switch: changes at once, then the PC keeps it in deck.json (and sends it back with the state).
+function pickFormat(btn) {
+  var want = btn.getAttribute("data-h") === "12";
+  if (want === is12()) return;
+  hour12At = Date.now();
+  setHour12(want);
+  req("POST", "/hour12?on=" + (want ? 1 : 0), function (err) { if (err) toast(t("deck.pc_no_answer"), true); });
+}
+// Called by the Android app when the screen comes back on (e.g. the PC was unlocked).
+window.onWake = function () { lastTouch = Date.now(); closeAllFolders(); setView("deck"); poll(); };
+
+// --- sound + network ---------------------------------------------------------
+function beep() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.connect(g); g.connect(audio.destination); o.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.start(t); o.stop(t + 0.32);
+  } catch (e) {}
+}
+
+function req(method, url, cb) {
+  var x = new XMLHttpRequest();
+  x.open(method, url); x.timeout = 5000;
+  x.onload = function () { if (cb) cb(x.status >= 400, x.responseText); };
+  x.onerror = x.ontimeout = function () { if (cb) cb(true); };
+  x.send();
+}
+
+function setOffline(off) {
+  setClass("offline", off);
+  if (!off) { offlineSince = 0; slept = false; return; }
+  stale = true;
+  if (!offlineSince) offlineSince = Date.now();
+  // The PC is gone (shut down, cable out, deck closed): let the tablet sleep too. Needs the Android app's bridge.
+  if (!slept && Date.now() - offlineSince > SLEEP_AFTER_MS && window.Deck && Deck.sleep) { slept = true; Deck.sleep(); }
+}
+
+// The PC pushes the state whenever it changes, over one connection that stays open (Server-Sent Events).
+// Polling /state every 1.5 s cost ~25 ms of main thread per request on the tablet's WebView (measured over CDP):
+// a hitch every 1.5 s. poll() remains for one-off reads: after a press and on wake.
+function listen() {
+  var es = new EventSource("/events");
+  es.onmessage = function (e) { var s = null; try { s = JSON.parse(e.data); } catch (er) {} if (s) applyState(s, false); };
+  es.onerror = function () {
+    setOffline(true);
+    if (es.readyState === 2) setTimeout(listen, 3000);   // network errors retry by themselves; an HTTP error closes it for good
+  };
+}
+
+var polling = false, pollAgain = false, presses = 0, inflight = 0;
+function poll() {
+  if (polling) { pollAgain = true; return; }   // a press mid-poll: that answer may predate it
+  polling = true;
+  var gen = presses;
+  req("GET", "/state", function (err, body) {
+    polling = false;
+    if (pollAgain) { pollAgain = false; setTimeout(poll, 0); }
+    var s = null;
+    if (!err) { try { s = JSON.parse(body); } catch (e) {} }
+    if (!s) { setOffline(true); return; }
+    applyState(s, gen !== presses);
+  });
+}
+
+// `old` = asked before a tap: its keys would undo the tap's optimistic look.
+function applyState(s, old) {
+  if (stale || (s.lang && s.lang !== LANG)) { location.reload(); return; }   // server restarted or language changed: new UI
+  setOffline(false);
+  // League match running: open its screen once. "#nolol" = came back from it on purpose (no DOM storage in the app).
+  if (s.lol && location.hash !== "#nolol") { location.assign("/lol/ui"); return; }
+  if (!s.lol && location.hash === "#nolol") history.replaceState(null, "", "/");
+  readNotes(s.notes);
+  focusLeft = s.focus;
+  focusLen = s.focus_len;
+  drawLoad(s.load);
+  drawBatteries(s.batteries || []);
+  var h12 = typeof s.hour12 === "boolean" ? s.hour12 : null;
+  if (h12 !== hour12 && Date.now() - hour12At > 3000) setHour12(h12);   // a fresh tap wins over a state sent before it was saved
+  if (JSON.stringify(s.location) !== JSON.stringify(loc)) { loc = s.location; wxAt = 0; drawInfo(); }
+  fetchWeather();
+  if (old || inflight) return;   // a press is on its way: it polls once the PC has done it
+  // live looks (Discord mute icon/colour…) are patched in place by refreshKeys: no rebuild, no entry animation
+  var LIVE = { active: 1, icon: 1, color: 1, flip: 1 };
+  var structure = JSON.stringify(s.pages, function (k, v) { return LIVE[k] ? undefined : v; });
+  pages = s.pages;
+  if (structure !== sig) { sig = structure; build(); } else refreshKeys();
+}
+
+function readNotes(notes) {
+  var last = notes[notes.length - 1];
+  if (seen === null) {
+    // The app rebuilds the page on every wake: it remembers the last alert shown, so ones from screen-off still show.
+    // Nothing remembered (first load, browser) or ids from an earlier server run: don't replay old notes.
+    var kept = window.Deck && Deck.seenNote ? Deck.seenNote() : -1;
+    if (kept < 0 || !last || kept > last.id) { seen = last ? last.id : 0; tellSeen(); return; }
+    seen = kept;
+  }
+  for (var i = 0; i < notes.length; i++) {
+    var n = notes[i];
+    if (n.id <= seen) continue;
+    if (n.toast) toast(n.text, n.text.indexOf("Error") === 0); else alertNote(n.text);
+  }
+  if (last) seen = Math.max(seen, last.id);
+  tellSeen();
+}
+var told = -1;   // a bridge call blocks ~4 ms on the tablet: only when the value changes
+function tellSeen() { if (seen !== told && window.Deck && Deck.seeNote) { told = seen; Deck.seeNote(seen); } }
+
+function drawLoad(l) {
+  setClass("load", !!l);
+  if (!l) return;
+  meter("cpu", l.cpu); meter("ram", l.ram);
+}
+function meter(id, v) {
+  var m = $(id);
+  if (m.v === v) return;   // runs on every state update: a relayout each time shows up as a hitch mid-swipe
+  m.v = v;
+  m.querySelector("b").textContent = v + "%";
+  m.querySelector("s").style.transform = "scaleX(" + v / 100 + ")";
+  var c = "meter" + (v >= 85 ? " hot" : "");
+  if (m.className !== c) m.className = c;
+}
+
+var batSig = "", LOW_BATTERY = 20;   // same red threshold as Wireless Battery Monitor's default
+function drawBatteries(list) {
+  var h = "";
+  for (var i = 0; i < list.length; i++) {
+    var b = list[i], name = String(b.name).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
+    h += '<span' + (b.level <= LOW_BATTERY ? ' class="low"' : '') + ' title="' + name + '" aria-label="' + name +
+         ': ' + b.level + ' %">' + icon(b.kind) + b.level + '%</span>';
+  }
+  if (h !== batSig) { batSig = h; $("bat").innerHTML = $("cbat").innerHTML = h; }   // runs on every state update; skip DOM work when unchanged
+}
+
+// --- feedback ------------------------------------------------------------
+function toast(text, err) {
+  var t = document.createElement("div");
+  t.className = "toast" + (err ? " err" : ""); t.textContent = text;
+  var box = $("toasts");
+  box.appendChild(t);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  void t.offsetWidth;                 // commit the start state so the entrance animates
+  t.className += " in";
+  setTimeout(function () {
+    t.className = t.className.replace(" in", "");
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400);
+  }, err ? 5000 : 2800);
+}
+
+function alertNote(text) {
+  var n = $("note");
+  n.firstChild.textContent = text;
+  n.className = ""; void n.offsetWidth; n.className = "show";
+  beep(); vibrate([30, 60, 30]);
+}
+
+// --- deck ------------------------------------------------------------------
+function build() {
+  var tabs = $("tabs"), track = $("track"), pill = $("pill"), first = !keys.length;
+  tabs.innerHTML = ""; tabs.appendChild(pill);
+  tabs.className = pages.length > 1 ? "many" : "";
+  track.innerHTML = ""; keys = [];
+  if (page >= pages.length) page = 0;
+  for (var i = 0; i < pages.length; i++) (function (i) {
+    var p = pages[i], t = document.createElement("button");
+    t.type = "button"; t.textContent = p.name;
+    t.onclick = function () { lastTouch = Date.now(); closeAllFolders(); goTo(i, true); };
+    tabs.appendChild(t);
+
+    var pg = document.createElement("section");
+    pg.className = "page"; pg.setAttribute("aria-label", p.name);
+    for (var j = 0; j < p.buttons.length; j++) {
+      var el = makeKey(p.buttons[j], [i, j]);
+      keys.push(el); pg.appendChild(el);
+    }
+    track.appendChild(pg);
+  })(i);
+  refreshKeys();
+  layout();
+  renderFolder(false);   // the open folder may have changed or vanished
+  if (first) $("pages").className = "intro";   // on #pages, not body: a body class restyles all ~60 keys (~140 ms)
+}
+
+var CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+ICONS.back = '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>';
+var BACK = { label: t("common.back"), icon: "back" };
+
+// `path` = [page, button, button inside that folder, ...]; null for the folder's "Volver" key.
+function makeKey(b, path) {
+  var el = document.createElement("button");
+  el.type = "button";
+  el.innerHTML = '<span class="fill"></span><span class="led" aria-hidden="true"></span>' +
+                 '<span class="ic">' + icon(b.icon) + '</span><span class="l"></span>' + CHEV;
+  el.querySelector(".l").textContent = b.label;
+  if (b !== BACK) el.style.color = b.color || "#C9D1DC";   // tints icon and LED; the label keeps --ink
+  el.deck = { path: path, icon: b.icon, color: b.color };
+  if (b.hold) el.setAttribute("aria-description", t("deck.press_hold_confirm"));
+  return el;
+}
+
+function node(path) {
+  var n = pages[path[0]];
+  for (var i = 1; n && i < path.length; i++) n = n.buttons && n.buttons[path[i]];
+  return n;
+}
+function btn(el) { return el.deck.path ? node(el.deck.path) : BACK; }
+
+// --- folders: a stack of open paths, deepest last ----------------------------
+var stack = [], folderKeys = [];
+
+function openFolder(el) {
+  var v = $("view").getBoundingClientRect(), r = el.getBoundingClientRect();
+  $("folder").style.transformOrigin = (r.left + r.width / 2 - v.left) + "px " + (r.top + r.height / 2 - v.top) + "px";
+  stack.push(el.deck.path);
+  renderFolder(stack.length > 1);
+}
+function closeFolder() { stack.pop(); renderFolder(stack.length > 0); }
+function closeAllFolders() { if (stack.length) { stack = []; renderFolder(false); } }
+
+function renderFolder(swap) {
+  var f = $("folder"), path = stack[stack.length - 1], n = path && node(path);
+  if (path && !(n && n.buttons)) { stack = []; path = null; }   // deck.json changed under us
+  setClass("infolder", !!path);
+  $("pages").setAttribute("aria-hidden", path ? "true" : "false");
+  $("folder").setAttribute("aria-hidden", path ? "false" : "true");
+  if (!path) { folderKeys = []; return; }
+  f.innerHTML = ""; folderKeys = [];
+  f.setAttribute("aria-label", n.label);
+  sizeFolder();
+  folderKeys.push(makeKey(BACK, null));
+  for (var j = 0; j < n.buttons.length; j++) folderKeys.push(makeKey(n.buttons[j], path.concat(j)));
+  for (var k = 0; k < folderKeys.length; k++) f.appendChild(folderKeys[k]);
+  if (swap) { f.className = "page"; void f.offsetWidth; f.className = "page swap"; }
+  var names = [pages[path[0]].name];
+  for (var d = 1; d <= path.length - 1; d++) names.push(node(path.slice(0, d + 1)).label);
+  var c = $("crumb");
+  c.innerHTML = icon("back");
+  c.appendChild(document.createTextNode(names.slice(0, -1).join(" / ") + " / "));
+  c.appendChild(bold(names[names.length - 1]));
+  refreshKeys();
+}
+$("crumb").onclick = function () { lastTouch = Date.now(); closeAllFolders(); };
+
+function refreshKeys() {
+  var all = keys.concat(folderKeys);
+  for (var i = 0; i < all.length; i++) {
+    var el = all[i], b = btn(el); if (!b) continue;
+    var cls = "key" + (b === BACK ? " back" : "") + (b.buttons ? " dir" : "") + (b.hold ? " hold" : "") +
+              (b.active ? " active" : b.toggle ? " off" : "");
+    // keep transient press classes
+    var keep = el.className.match(/ (down|holding)/g);
+    cls += keep ? keep.join("") : "";
+    if (el.className !== cls) el.className = cls;   // runs on every state update: avoid restyling unchanged keys
+    if (b !== BACK && el.deck.icon !== b.icon) { el.deck.icon = b.icon; el.querySelector(".ic").innerHTML = icon(b.icon); }
+    if (b !== BACK && el.deck.color !== b.color) { el.deck.color = b.color; el.style.color = b.color || "#C9D1DC"; }
+    if (b.toggle) el.setAttribute("aria-pressed", b.active ? "true" : "false");
+  }
+}
+
+function width() { return $("view").clientWidth; }
+
+// Portrait (a phone): a wide deck turns into its tall twin, 4x3 -> 3x4, so keys stay roughly square.
+function fitCols(cols, n) {
+  var rows = Math.ceil(n / cols);
+  return innerHeight > innerWidth && cols > rows ? Math.max(Math.min(cols, 2), rows) : cols;
+}
+function grid(el, cols, rows) {
+  el.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+  el.style.gridTemplateRows = "repeat(" + Math.max(1, rows) + ", 1fr)";
+}
+function sizeFolder() {
+  var path = stack[stack.length - 1], n = path && node(path);
+  if (!n || !n.buttons) return;
+  var pg = pages[path[0]], total = n.buttons.length + 1, pc = fitCols(pg.cols, pg.buttons.length);
+  var cols = n.cols ? fitCols(n.cols, total) : pc;
+  // same key size as the page it came from, like a hardware deck: a short folder leaves empty slots
+  grid($("folder"), cols, Math.max(Math.ceil(pg.buttons.length / pc), Math.ceil(total / cols)));
+}
+
+function layout() {
+  var w = width(), pgs = $("track").children;
+  for (var i = 0; i < pgs.length; i++) {
+    var p = pages[i], c = fitCols(p.cols, p.buttons.length);
+    pgs[i].style.width = w + "px";
+    grid(pgs[i], c, Math.ceil(p.buttons.length / c));
+  }
+  sizeFolder();
+  goTo(page, false);
+}
+
+function goTo(i, animate) {
+  page = Math.max(0, Math.min(pages.length - 1, i));
+  var track = $("track");
+  track.className = animate ? "" : "drag";
+  track.style.transform = "translate3d(" + (-page * width()) + "px,0,0)";
+  if (!animate) { void track.offsetWidth; track.className = ""; }
+  pillAt(page, animate);
+  var tabs = $("tabs").getElementsByTagName("button"), pgs = track.children;
+  for (var k = 0; k < tabs.length; k++) {
+    tabs[k].className = k === page ? "on" : "";
+    if (k === page) tabs[k].setAttribute("aria-current", "page"); else tabs[k].removeAttribute("aria-current");
+    if (pgs[k]) pgs[k].setAttribute("aria-hidden", k === page ? "false" : "true");
+  }
+}
+
+// The pill can sit between two tabs (pos 1.4 = 40% of the way to tab 2), so it follows the finger.
+// `geo` = cached [left, width] per tab: during a swipe, reading offsets after writing styles forces a layout per move.
+function tabGeo() {
+  var t = $("tabs").getElementsByTagName("button"), g = [];
+  for (var i = 0; i < t.length; i++) g.push([t[i].offsetLeft, t[i].offsetWidth]);
+  return g;
+}
+function pillAt(pos, animate, geo) {
+  geo = geo || tabGeo();
+  if (!geo.length) return;
+  var pill = $("pill");
+  pos = Math.max(0, Math.min(geo.length - 1, pos));
+  var a = geo[Math.floor(pos)], b = geo[Math.ceil(pos)], f = pos - Math.floor(pos);
+  pill.className = animate ? "" : "drag";
+  if (!f) pill.style.width = a[1] + "px";   // mid-swipe it only slides: a width change re-lays out the bar every move
+  pill.style.transform = "translate3d(" + (a[0] + (b[0] - a[0]) * f) + "px,0,0)";
+}
+
+// pointermove fires faster than the screen refreshes: draw the swipe at most once per frame.
+var frame = 0;
+function drawDrag() {
+  frame = 0;
+  if (!press || !press.drag || stack.length) return;
+  $("track").style.transform = "translate3d(" + (-page * press.w + press.dx) + "px,0,0)";
+  pillAt(page - press.dx / press.w, false, press.geo);
+}
+
+window.addEventListener("resize", layout);
+
+// --- touch: tap, long press, swipe ----------------------------------------
+// One pointer at a time. A key fires on release unless the finger moved into a swipe.
+var press = null;
+
+function keyOf(target) {
+  while (target && target !== document.body) {
+    if (target.deck) return target;
+    target = target.parentNode;
+  }
+  return null;
+}
+
+function removeClass(el, c) { el.classList.remove(c); }
+
+function fire(el) {
+  var b = btn(el); if (!b) return;
+  vibrate(12);
+  if (b === BACK) return closeFolder();
+  if (b.buttons) return openFolder(el);
+  if (b.view === "mixer" || b.view === "radios" || b.view === "lol" || b.view === "ghub") return location.assign("/" + b.view + "/ui");   // separate pages (web/mixer.html, radios.html, lol.html)
+  if (b.view) return setView(b.view);
+  presses++;
+  if (b.toggle) { b.active = !b.active; refreshKeys(); }   // optimistic; the next poll confirms
+  if (b.flip) {   // Discord: show the next look now, swap so a quick second tap flips back
+    var f = b.flip;
+    b.flip = { icon: b.icon, color: b.color, active: !!b.active };
+    b.icon = f.icon; b.color = f.color; b.active = f.active;
+    refreshKeys();
+  }
+  inflight++;
+  req("POST", "/press/" + el.deck.path.join("/"), function (err) {
+    inflight--;
+    if (err) toast(t("deck.pc_no_answer"), true);
+    poll();   // the PC answers once the action is done (Discord included), so its state is fresh
+  });
+}
+
+function endPress() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  if (press.key) { removeClass(press.key, "down"); removeClass(press.key, "holding"); }
+}
+
+document.addEventListener("pointerdown", function (e) {
+  lastTouch = Date.now();
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (er) {} }
+  if (!e.isPrimary) return;
+  if ($("note").className === "show") return;
+  if (view === "clock") return;
+  endPress();
+  var key = keyOf(e.target);
+  press = { x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, vx: 0, lastX: e.clientX, lastT: Date.now(),
+            key: key, drag: false, held: false, timer: 0 };
+  if (!key) return;
+  key.classList.add("down");
+  var b = btn(key);
+  if (b && b.hold) {
+    key.classList.add("holding");
+    press.timer = setTimeout(function () {
+      if (!press || press.key !== key) return;
+      press.held = true; removeClass(key, "holding"); removeClass(key, "down");
+      fire(key);
+    }, HOLD_MS);
+  }
+}, true);
+
+document.addEventListener("pointermove", function (e) {
+  if (!press || !e.isPrimary) return;
+  var dx = e.clientX - press.x, dy = e.clientY - press.y, now = Date.now();
+  if (!press.drag) {
+    if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) || (pages.length < 2 && !stack.length) || press.held) return;
+    press.drag = true;                      // it's a swipe: the key under the finger is not pressed
+    clearTimeout(press.timer);
+    if (press.key) { removeClass(press.key, "down"); removeClass(press.key, "holding"); }
+    if (!stack.length) { $("track").className = "drag"; press.w = width(); press.geo = tabGeo(); }
+  }
+  if (stack.length) { press.dx = dx; return; }   // inside a folder a swipe right means "back"
+  if (now > press.lastT) { press.vx = (e.clientX - press.lastX) / (now - press.lastT); }
+  press.lastX = e.clientX; press.lastT = now;
+  var edge = (page === 0 && dx > 0) || (page === pages.length - 1 && dx < 0);
+  press.dx = edge ? dx / 3 : dx;            // rubber band past the first/last page
+  if (!frame) frame = requestAnimationFrame(drawDrag);
+}, true);
+
+document.addEventListener("pointerup", function (e) {
+  if (!e.isPrimary) return;
+  if ($("note").className === "show") { $("note").className = ""; return; }
+  if (view === "clock") {   // a tap anywhere goes back to the keys, except on the 24H/12H switch
+    var fmt = e.target.closest("#fmt button");
+    if (fmt) pickFormat(fmt); else setView("deck");
+    return;
+  }
+  if (!press) return;
+  var p = press; press = null;
+  endPress.call(null, p);
+  clearTimeout(p.timer);
+  if (p.key) { removeClass(p.key, "down"); removeClass(p.key, "holding"); }
+  if (p.drag && stack.length) { if (p.dx > 80) { vibrate(8); closeFolder(); } return; }
+  if (p.drag) {
+    var w = width(), go = page;
+    if (p.dx < -w * 0.2 || p.vx < -0.4) go = page + 1;
+    else if (p.dx > w * 0.2 || p.vx > 0.4) go = page - 1;
+    goTo(go, true);
+    return;
+  }
+  if (!p.key || p.held) return;
+  var b = btn(p.key);
+  if (b && b.hold) { toast(t("deck.press_hold_confirm")); return; }
+  fire(p.key);
+}, true);
+
+document.addEventListener("pointercancel", function () {
+  if (!press) return;
+  var p = press; press = null;
+  clearTimeout(p.timer);
+  if (p.key) { removeClass(p.key, "down"); removeClass(p.key, "holding"); }
+  if (p.drag && !stack.length) goTo(page, true);
+}, true);
+
+// Keyboard (or switch access) activation: a click with no pointer behind it.
+document.addEventListener("click", function (e) {
+  if (e.detail !== 0) return;   // taps are handled on pointerup
+  var key = keyOf(e.target), fmt = e.target.closest("#fmt button");
+  if (key) fire(key);
+  else if (fmt) pickFormat(fmt);
+  else if (e.target.closest("#back")) setView("deck");
+});
+
+drawFmt(); tick(); setInterval(tick, 1000);
+listen();
+</script>
+</body>
+</html>

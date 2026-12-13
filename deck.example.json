@@ -1,0 +1,105 @@
+{
+  "location": { "name": "Madrid", "lat": 40.4168, "lon": -3.7038 },
+  "focus_close": ["Discord.exe", "WhatsApp.exe"],
+  "pages": [
+    {
+      "name": "Principal",
+      "cols": 4,
+      "buttons": [
+        { "label": "Anterior",          "icon": "prev",       "color": "#5AA9FF", "do": [{ "key": "prev" }] },
+        { "label": "Play / pausa",      "icon": "play_pause", "color": "#5AA9FF", "do": [{ "key": "play_pause" }] },
+        { "label": "Siguiente",         "icon": "next",       "color": "#5AA9FF", "do": [{ "key": "next" }] },
+        { "label": "Reloj",             "icon": "clock",      "color": "#FFC53D", "view": "clock" },
+        { "label": "Bajar volumen",     "icon": "vol_down",   "color": "#8FD3FF", "do": [{ "key": "vol_down" }, { "key": "vol_down" }] },
+        { "label": "Subir volumen",     "icon": "vol_up",     "color": "#8FD3FF", "do": [{ "key": "vol_up" }, { "key": "vol_up" }] },
+        { "label": "Silenciar",         "icon": "mute",       "color": "#8FD3FF", "do": [{ "key": "mute" }] },
+        { "label": "Avisos de IA",      "icon": "bell",       "color": "#FFC53D", "do": [{ "toggle": "ai_alerts" }] },
+        { "label": "Concentración",     "icon": "focus",      "color": "#B08CFF", "buttons": [
+            { "label": "15 minutos", "icon": "timer", "color": "#B08CFF", "do": [{ "focus": 15 }] },
+            { "label": "25 minutos", "icon": "focus", "color": "#B08CFF", "do": [{ "focus": 25 }] },
+            { "label": "50 minutos", "icon": "timer", "color": "#B08CFF", "do": [{ "focus": 50 }] },
+            { "label": "90 minutos", "icon": "timer", "color": "#B08CFF", "do": [{ "focus": 90 }] }
+          ] },
+        { "label": "Discord",           "icon": "discord",    "color": "#5865F2", "buttons": [
+            { "label": "Micro",           "icon": "mic",        "color": "#5865F2", "do": [{ "discord": "mute" }] },
+            { "label": "Ensordecer",      "icon": "headphones", "color": "#5865F2", "do": [{ "discord": "deafen" }] },
+            { "label": "Colgar",          "icon": "phone",      "color": "#5865F2", "do": [{ "discord": "leave" }] },
+            { "label": "Abrir Discord",   "icon": "discord",    "color": "#5865F2", "do": [{ "open": "discord://" }] }
+          ] },
+        { "label": "Recortar pantalla", "icon": "scissors",   "color": "#4FD1C5", "do": [{ "key": "win+shift+s" }] },
+        { "label": "Bloquear PC",       "icon": "lock",       "color": "#FF6B5E", "hold": true,
+          "do": [{ "cmd": "rundll32.exe user32.dll,LockWorkStation" }] }
+      ]
+    },
+    {
+      "name": "Ventanas",
+      "cols": 4,
+      "buttons": [
+        { "label": "Vista de tareas",     "icon": "tasks",       "color": "#4FD1C5", "do": [{ "key": "win+tab" }] },
+        { "label": "Escritorio anterior", "icon": "desk_prev",   "color": "#4FD1C5", "do": [{ "key": "win+ctrl+left" }] },
+        { "label": "Escritorio siguiente","icon": "desk_next",   "color": "#4FD1C5", "do": [{ "key": "win+ctrl+right" }] },
+        { "label": "Ver escritorio",      "icon": "monitor",     "color": "#4FD1C5", "do": [{ "key": "win+d" }] },
+        { "label": "Mitad izquierda",     "icon": "snap_left",   "color": "#5AA9FF", "do": [{ "key": "win+left" }] },
+        { "label": "Maximizar",           "icon": "maximize",    "color": "#5AA9FF", "do": [{ "key": "win+up" }] },
+        { "label": "Mitad derecha",       "icon": "snap_right",  "color": "#5AA9FF", "do": [{ "key": "win+right" }] },
+        { "label": "Minimizar",           "icon": "minimize",    "color": "#5AA9FF", "do": [{ "key": "win+down" }] },
+        { "label": "Ventana anterior",    "icon": "switch",      "color": "#C9D1DC", "do": [{ "key": "alt+tab" }] },
+        { "label": "A la otra pantalla",  "icon": "move_screen", "color": "#C9D1DC", "do": [{ "key": "win+shift+right" }] },
+        { "label": "Proyectar",           "icon": "cast",        "color": "#C9D1DC", "do": [{ "key": "win+p" }] },
+        { "label": "Cerrar ventana",      "icon": "close",       "color": "#FF6B5E", "hold": true, "do": [{ "key": "alt+f4" }] }
+      ]
+    },
+    {
+      "name": "Apps",
+      "cols": 4,
+      "buttons": [
+        { "label": "Archivos",        "icon": "folder",     "color": "#FFC53D", "do": [{ "key": "win+e" }] },
+        { "label": "Navegador",       "icon": "globe",      "color": "#4CC38A", "do": [{ "open": "https://www.google.com" }] },
+        { "label": "Terminal",        "icon": "terminal",   "color": "#C9D1DC", "do": [{ "open": "%LOCALAPPDATA%\\Programs\\Rayo\\rayo.exe" }] },
+        { "label": "VS Code",         "icon": "code",       "color": "#5AA9FF", "do": [{ "cmd": "code" }] },
+        { "label": "Calculadora",     "icon": "calculator", "color": "#C9D1DC", "do": [{ "open": "calc" }] },
+        { "label": "Bloc de notas",   "icon": "notepad",    "color": "#C9D1DC", "do": [{ "open": "notepad" }] },
+        { "label": "Portapapeles",    "icon": "clipboard",  "color": "#B08CFF", "do": [{ "key": "win+v" }] },
+        { "label": "Emojis",          "icon": "smile",      "color": "#FFC53D", "do": [{ "key": "win+." }] },
+        { "label": "Buscar",          "icon": "search",     "color": "#4FD1C5", "do": [{ "key": "win+s" }] },
+        { "label": "Dictado",         "icon": "mic",        "color": "#4FD1C5", "do": [{ "key": "win+h" }] },
+        { "label": "Ajustes",         "icon": "settings",   "color": "#C9D1DC", "do": [{ "key": "win+i" }] },
+        { "label": "Administrador de tareas", "icon": "activity", "color": "#FF8A65", "do": [{ "key": "ctrl+shift+esc" }] }
+      ]
+    },
+    {
+      "name": "Sistema",
+      "cols": 4,
+      "buttons": [
+        { "label": "Captura completa",  "icon": "camera",    "color": "#4FD1C5", "do": [{ "key": "win+printscreen" }, { "toast": "Guardada en Imágenes › Capturas de pantalla" }] },
+        { "label": "Descargas",         "icon": "download",  "color": "#FFC53D", "do": [{ "open": "shell:Downloads" }] },
+        { "label": "Vaciar papelera",   "icon": "trash",     "color": "#FF8A65", "hold": true,
+          "do": [{ "cmd": "powershell -NoProfile -Command Clear-RecycleBin -Force -ErrorAction SilentlyContinue" }, { "toast": "Papelera vacía" }] },
+        { "label": "Sonido",            "icon": "vol_up",    "color": "#8FD3FF", "do": [{ "open": "ms-settings:sound" }] },
+        { "label": "Mezclador",         "icon": "sliders",   "color": "#8FD3FF", "view": "mixer" },
+        { "label": "LoL",               "icon": "gamepad",   "color": "#E8C26A", "view": "lol" },
+        { "label": "G HUB",             "icon": "mouse",     "color": "#00B8FC", "view": "ghub" },
+        { "label": "Bluetooth",         "icon": "bluetooth", "color": "#5AA9FF", "view": "radios" },
+        { "label": "Red",               "icon": "wifi",      "color": "#5AA9FF", "view": "radios" },
+        { "label": "Pantalla",          "icon": "monitor",   "color": "#C9D1DC", "do": [{ "open": "ms-settings:display" }] },
+        { "label": "Luz nocturna",      "icon": "moon",      "color": "#FFC53D", "do": [{ "open": "ms-settings:nightlight" }] },
+        { "label": "Tablet",            "icon": "tablet",    "color": "#4CC38A", "buttons": [
+            { "label": "Brillo bajo",      "icon": "sun_dim", "color": "#FFC53D", "do": [{ "adb": "shell settings put system screen_brightness 25" }] },
+            { "label": "Brillo medio",     "icon": "sun_dim", "color": "#FFC53D", "do": [{ "adb": "shell settings put system screen_brightness 110" }] },
+            { "label": "Brillo alto",      "icon": "sun",     "color": "#FFC53D", "do": [{ "adb": "shell settings put system screen_brightness 220" }] },
+            { "label": "Sigue al PC",      "icon": "link",    "color": "#4CC38A", "do": [{ "toggle": "lock_sync" }] }
+          ] },
+        { "label": "Energía",           "icon": "power",     "color": "#FF6B5E", "buttons": [
+            { "label": "Suspender",        "icon": "moon",    "color": "#B08CFF", "hold": true,
+              "do": [{ "cmd": "powershell -NoProfile -Command \"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)\"" }] },
+            { "label": "Reiniciar",        "icon": "restart", "color": "#FF6B5E", "hold": true,
+              "do": [{ "cmd": "shutdown /r /t 15" }, { "toast": "Reinicio en 15 s" }] },
+            { "label": "Apagar",           "icon": "power",   "color": "#FF6B5E", "hold": true,
+              "do": [{ "cmd": "shutdown /s /t 15" }, { "toast": "Apagado en 15 s" }] },
+            { "label": "Cancelar apagado", "icon": "cancel",  "color": "#C9D1DC",
+              "do": [{ "cmd": "shutdown /a" }, { "toast": "Cancelado" }] }
+          ] }
+      ]
+    }
+  ]
+}

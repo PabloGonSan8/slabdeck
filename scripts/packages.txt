@@ -1,0 +1,68 @@
+# Packages removed by debloat.ps1 (pm uninstall --user 0: reversible, see restore.ps1).
+# Tested on Logoss L7-ET (MT6735M, "Android 10" = really API 28). Lines starting with # are ignored.
+# NOT listed on purpose (removing them can bootloop): android, systemui, settings, launcher3, phone,
+# telecom, providers.*, shell, packageinstaller, inputmethod.latin, mtp, chrome, webview, mediatek.ims.
+
+# --- Malware / spyware / vendor junk ---
+com.fe2bu1.wh
+com.android.non.szcz
+com.adups.fota
+com.sumurdigital.logoss
+com.example
+com.baidu.map.location
+com.sprd.factorymode
+com.google.android.verifier
+
+# --- Google (the big RAM hog on a 2 GB device; Chrome runs without it) ---
+com.android.vending
+com.google.android.gms
+com.google.android.gms.policy_sidecar_aps
+com.google.android.gsf
+com.google.android.apps.mapslite
+com.google.android.apps.navlite
+com.google.android.apps.searchlite
+com.google.android.apps.restore
+com.google.android.apps.speechservices
+com.google.android.backuptransport
+com.google.android.calendar
+com.google.android.feedback
+com.google.android.gm.lite
+com.google.android.onetimeinitializer
+com.google.android.partnersetup
+com.google.android.printservice.recommendation
+com.google.android.syncadapters.contacts
+com.google.android.tts
+com.google.android.configupdater
+# Keyboard: ~100 MB RAM. No typing needed on a dashboard. Restore it if you need Wi-Fi passwords etc.
+com.google.android.inputmethod.latin
+
+# --- AOSP apps not needed for a dashboard ---
+com.android.calculator2
+com.android.deskclock
+com.android.fmradio
+com.android.gallery3d
+com.android.music
+com.android.musicfx
+com.android.soundrecorder
+com.android.protips
+com.android.egg
+com.android.dreams.basic
+com.android.bips
+com.android.printspooler
+com.android.wallpaperpicker
+com.android.wallpapercropper
+com.android.emergency
+
+# --- MediaTek extras ---
+com.mediatek.callrecorder
+com.mediatek.camera
+com.mediatek.emcamera
+com.mediatek.dataprotection
+com.mediatek.duraspeed
+com.mediatek.filemanager
+com.mediatek.factorymode
+com.mediatek.mtklogger
+com.mediatek.ygps
+com.mediatek.lbs.em2.ui
+com.mediatek.omacp
+com.mediatek.engineermode

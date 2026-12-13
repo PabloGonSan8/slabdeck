@@ -1,0 +1,26 @@
+deck.json
+/target/
+/build/
+backup/
+# Agent/tooling metadata (not part of the app)
+.claude/
+.agents/
+skills-lock.json
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store
+deck.json.bak
+deck.json.tmp
+# Discord app credentials and token (personal)
+discord.json
+discord-token.json
+
+# local secrets
+.env
+
+# League of Legends screen: Data Dragon cache and learned skill orders (personal)
+lol-cache/
+lol-skills.json
+lol-skills.json.tmp

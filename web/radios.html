@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>radios.title</title>
+<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. Same look as web/mixer.html.
+     Layout follows the phone's quick settings: radio tiles on the left, the Bluetooth device sheet on the right. -->
+<style>
+  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
+          --dim: #8C96A3; --acc: #5AA9FF; --acc-ink: #04121F; --danger: #FF6B5E; --ease: cubic-bezier(.2,.8,.2,1);
+          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column;
+         background: radial-gradient(90% 70% at 0% -10%, rgba(90,169,255,.09) 0%, transparent 60%), var(--bg); }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
+  button:focus-visible { box-shadow: 0 0 0 2px var(--acc); }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
+  #back { display: flex; align-items: center; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u)); border-radius: calc(2 * var(--u));
+          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line);
+          font: 500 calc(2.7 * var(--u)) var(--cond); }
+  #back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
+  #back:active { transform: scale(.96); }
+  h1 { font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 0 2.4vw; letter-spacing: .02em; }
+  #err { margin-left: auto; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); }
+
+  main { flex: 1; display: flex; padding: calc(1 * var(--u)) 2.4vw calc(4 * var(--u)); min-height: 0; }
+
+  /* quick-settings tiles: pill, icon bubble, label + state; filled accent when on */
+  #tiles { width: 34%; flex: none; display: flex; flex-direction: column; margin-right: 2vw; }
+  .tile { display: flex; align-items: center; height: calc(15 * var(--u)); padding: 0 calc(2.6 * var(--u)); margin-bottom: calc(2 * var(--u)); border-radius: calc(7.5 * var(--u));
+          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line);
+          transition: background-color .2s var(--ease), color .2s var(--ease); }
+  .tile:active { transform: scale(.98); }
+  .tile .ic { width: calc(9.6 * var(--u)); height: calc(9.6 * var(--u)); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+              background: rgba(255,255,255,.08); flex: none; margin-right: calc(2.2 * var(--u)); }
+  .tile .ic svg { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
+  .tile .name { display: block; font: 500 calc(3.6 * var(--u)) var(--cond); }
+  .tile .st { display: block; font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.4 * var(--u)); }
+  .tile.on { background: var(--acc); color: var(--acc-ink); border-color: transparent; }
+  .tile.on .ic { background: rgba(4,18,31,.14); }
+  .tile.on .st { color: rgba(4,18,31,.72); }
+  .tile.busy { opacity: .7; }
+  .tile:disabled { opacity: .35; }
+
+  /* device sheet, like the phone's Bluetooth panel */
+  #sheet { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: calc(3 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.6 * var(--u)) calc(1 * var(--u));
+           background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); }
+  #tabs { display: flex; margin: 0 0 calc(.6 * var(--u)); }
+  .tab { padding: calc(1.2 * var(--u)) calc(2.4 * var(--u)); margin-right: calc(1 * var(--u)); border-radius: calc(4 * var(--u));
+         font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); }
+  .tab.sel { background: rgba(255,255,255,.1); color: var(--ink); }
+  /* password row for a secured Wi-Fi network Windows has no profile for */
+  #pw { display: none; flex-wrap: wrap; align-items: center; padding: calc(1.6 * var(--u)) calc(2 * var(--u)); margin-bottom: calc(1.2 * var(--u));
+        border-radius: calc(3 * var(--u)); background: rgba(255,255,255,.05); }
+  #pw.show { display: flex; }
+  #pw label { width: 100%; font: calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin-bottom: calc(1 * var(--u)); }
+  #pw input { flex: 1; min-width: 0; height: calc(8 * var(--u)); padding: 0 calc(2 * var(--u)); margin-right: calc(1.2 * var(--u));
+              border-radius: calc(2 * var(--u)); border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+              font: calc(3 * var(--u)) "Roboto", sans-serif; user-select: text; -webkit-user-select: text; }
+  #pw input:focus { outline: none; border-color: var(--acc); }
+  .pill { height: calc(8 * var(--u)); padding: 0 calc(3 * var(--u)); margin-left: calc(1 * var(--u)); border-radius: calc(4 * var(--u));
+          font: 500 calc(2.8 * var(--u)) var(--cond); background: rgba(255,255,255,.08); }
+  .pill.go { background: var(--acc); color: var(--acc-ink); }
+  #sheet .sub { font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 calc(2 * var(--u)) calc(1 * var(--u)); }
+  #list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .dev { display: flex; align-items: center; width: 100%; min-height: calc(11 * var(--u)); padding: calc(1.4 * var(--u)) calc(2.4 * var(--u)); margin-bottom: calc(1.2 * var(--u));
+         border-radius: calc(5.5 * var(--u)); background: rgba(255,255,255,.05); transition: background-color .2s var(--ease), color .2s var(--ease); }
+  .dev:active { transform: scale(.985); }
+  .dev svg { width: calc(4.4 * var(--u)); height: calc(4.4 * var(--u)); flex: none; margin-right: calc(2.4 * var(--u)); color: var(--dim); }
+  .dev .t { min-width: 0; }
+  .dev .n { display: block; font: 500 calc(3 * var(--u)) var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev .s { display: block; font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.3 * var(--u)); }
+  .dev.conn { background: var(--acc); color: var(--acc-ink); }
+  .dev.conn svg, .dev.conn .s { color: rgba(4,18,31,.72); }
+  .dev.wait .s { color: var(--acc); }
+  .dev.fail .s { color: var(--danger); }
+  .dev:disabled { opacity: .55; }
+  .empty { font: calc(2.8 * var(--u)) var(--cond); color: var(--dim); padding: calc(4 * var(--u)) calc(1 * var(--u)); }
+  @media (prefers-reduced-motion: reduce) { .tile, .dev { transition: none; } }
+  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+  @media (orientation: portrait) {   /* phone: tiles in a row on top, the device list below */
+    main { flex-direction: column; }
+    #tiles { width: auto; flex-direction: row; margin: 0 0 calc(1 * var(--u)); }
+    .tile { flex: 1; min-width: 0; margin: 0 1vw calc(1 * var(--u)); }
+    #sheet { flex: 1; min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" aria-label="common.back_deck">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>common.back
+  </button>
+  <h1>radios.pc_connections</h1>
+  <span id="err" role="status"></span>
+</header>
+<main>
+  <div id="tiles">
+    <button class="tile" id="bluetooth" role="switch" aria-checked="false">
+      <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span>
+      <span><span class="name">Bluetooth</span><span class="st"></span></span>
+    </button>
+    <button class="tile" id="wifi" role="switch" aria-checked="false">
+      <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/></svg></span>
+      <span><span class="name">Wi-Fi</span><span class="st"></span></span>
+    </button>
+  </div>
+  <section id="sheet" aria-label="radios.title">
+    <div id="tabs" role="tablist">
+      <button class="tab sel" id="tab-bluetooth" role="tab" aria-selected="true">radios.bluetooth_devices</button>
+      <button class="tab" id="tab-wifi" role="tab" aria-selected="false">radios.wifi_networks</button>
+    </div>
+    <p class="sub">radios.tap_one_connect</p>
+    <form id="pw" autocomplete="off">
+      <label for="pw-in" id="pw-l"></label>
+      <input id="pw-in" type="password" maxlength="63" autocapitalize="off" spellcheck="false">
+      <button type="submit" class="pill go">radios.join</button>
+      <button type="button" class="pill" id="pw-x">radios.cancel</button>
+    </form>
+    <div id="list" role="list"></div>
+  </section>
+</main>
+
+<script src="/i18n.js"></script>
+<script>
+"use strict";
+var POLL_MS = 2000, IDLE_MS = 90000, CONNECT_MS = 15000, WIFI_MS = 30000, FAIL_MS = 5000;
+var busy = {};          // radio kind -> true while a change is in flight: polls must not flip it back
+var pend = {};          // device id -> {want: bool, until: ms}: waiting for Windows to report the new state
+var fail = {};          // device id -> {text, until}
+var devs = null, wifiErr = "", on = {}, tab = "bluetooth", pwFor = null, lastTouch = Date.now(), fails = 0;   // devs: null = loading
+
+var ICONS = {
+  headphones: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
+  mouse: "M12 2a6 6 0 0 0-6 6v8a6 6 0 0 0 12 0V8a6 6 0 0 0-6-6zM12 6v4",
+  keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+  gamepad: "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.5 1.7L9 15h6l1.5 1.7A3 3 0 0 0 22 15l-.7-6.4a4 4 0 0 0-4-3.6z",
+  phone: "M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM12 18h.01",
+  bluetooth: "m7 7 10 10-5 5V2l5 5L7 17",
+  wifi1: "M8.5 16.1a5 5 0 0 1 7 0M12 20h.01",
+  wifi2: "M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M12 20h.01",
+  wifi3: "M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"
+};
+
+function $(id) { return document.getElementById(id); }
+function home() { location.replace("/"); }
+function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
+function getJson(url) {
+  return fetch(url).then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
+}
+
+// ---- radio tiles ----
+function draw(kind, on) {
+  var el = $(kind);
+  el.disabled = on === null;
+  el.classList.toggle("on", on === true);
+  el.setAttribute("aria-checked", on === true ? "true" : "false");
+  el.querySelector(".st").textContent = on === null ? t("radios.no_adapter") : on ? t("radios.on") : t("radios.off");
+}
+
+function toggle(kind) {
+  var el = $(kind);
+  if (busy[kind] || el.disabled) return;
+  buzz();
+  var on = !el.classList.contains("on");
+  busy[kind] = true; el.classList.add("busy"); draw(kind, on);   // optimistic; Windows takes ~1 s
+  fetch("/radios", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, on: on }) })
+    .then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); $("err").textContent = ""; })
+    .catch(function (e) { $("err").textContent = t("common.could_not_change", e.message); })
+    .then(function () { busy[kind] = false; el.classList.remove("busy"); poll(); });
+}
+
+// ---- device sheet ----
+function status(d, now) {
+  var p = pend[d.id], f = fail[d.id];
+  if (p) return { cls: "wait", text: p.want ? t("radios.connecting") : t("radios.disconnecting") };
+  if (f && f.until > now) return { cls: "fail", text: f.text };
+  if (d.connected) return { cls: "conn", text: t("radios.connected") };
+  return { cls: "", text: !d.wifi ? t("common.saved") : d.secure ? t("radios.secured") : t("radios.open") };
+}
+
+function renderDevs() {
+  var list = $("list"), now = Date.now(), wifi = tab === "wifi";
+  if (!on[tab]) { list.innerHTML = '<p class="empty">' + t(wifi ? "radios.turn_wifi_see" : "radios.turn_bluetooth_see") + "</p>"; return; }
+  if (!devs) { list.innerHTML = ""; return; }
+  if (!devs.length) {
+    var p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = wifi && wifiErr ? wifiErr : t(wifi ? "radios.no_networks" : "radios.no_devices_are");
+    list.innerHTML = ""; list.appendChild(p); renderDevs.key = null; return;
+  }
+  // Rebuild only on change: replacing a row mid-tap would eat the click.
+  var key = tab + JSON.stringify(devs.map(function (d) { return [d.id, d.name, d.kind, d.connected, status(d, now).text]; }));
+  if (key === renderDevs.key && list.firstChild && list.firstChild.className.indexOf("dev") === 0) return;
+  renderDevs.key = key;
+  list.innerHTML = "";
+  devs.forEach(function (d) {
+    var st = status(d, now);
+    var b = document.createElement("button");
+    b.className = "dev " + st.cls;
+    b.setAttribute("role", "listitem");
+    b.disabled = !!pend[d.id] || (!d.wifi && d.connected && !d.audio);   // Windows only lets us drop BT audio links
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONS[d.kind] || ICONS.bluetooth) + '"/></svg>' +
+                  '<span class="t"><span class="n"></span><span class="s"></span></span>';
+    b.querySelector(".n").textContent = d.name || t("radios.unnamed");
+    b.querySelector(".s").textContent = st.text;
+    b.addEventListener("click", function () { tapDev(d); });
+    list.appendChild(b);
+  });
+}
+
+function tapDev(d, password) {
+  if (pend[d.id]) return;
+  buzz();
+  var want = !d.connected;
+  pend[d.id] = { want: want, until: Date.now() + (d.wifi ? WIFI_MS : CONNECT_MS) };
+  delete fail[d.id];
+  hidePw();
+  renderDevs();
+  var body = d.wifi ? { ssid: d.id, connect: want, password: password } : { id: d.id, connect: want };
+  fetch(d.wifi ? "/radios/wifi" : "/radios/bt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function (r) {
+      if (r.status === 401) { delete pend[d.id]; renderDevs(); showPw(d); return; }   // new secured network
+      if (!r.ok) return r.text().then(function (t) { throw new Error(t); });
+    })
+    .catch(function (e) {
+      delete pend[d.id];
+      fail[d.id] = { text: e.message || t("common.failed"), until: Date.now() + FAIL_MS };
+      renderDevs();
+    });
+}
+
+function settle(now) {
+  devs.forEach(function (d) {
+    var p = pend[d.id];
+    if (!p) return;
+    if (d.connected === p.want) delete pend[d.id];
+    else if (now > p.until) {
+      delete pend[d.id];
+      fail[d.id] = { text: p.want ? t("radios.could_not_connect") : t("radios.could_not_disconnect"), until: now + FAIL_MS };
+    }
+  });
+}
+
+function wifiRow(n) {
+  return { id: n.ssid, name: n.ssid, connected: n.connected, secure: n.secure, wifi: true,
+           kind: n.bars >= 3 ? "wifi3" : n.bars >= 2 ? "wifi2" : "wifi1" };
+}
+
+function poll() {
+  var asked = tab;
+  getJson("/radios")
+    .then(function (st) {
+      fails = 0; $("err").textContent = "";
+      ["bluetooth", "wifi"].forEach(function (k) { if (!busy[k]) draw(k, st[k]); on[k] = st[k] === true; });
+      if (!on[asked]) return [];
+      if (asked !== "wifi") return getJson("/radios/bt");
+      // A Wi-Fi error (e.g. location off) is shown in the list: it is not "PC gone".
+      return getJson("/radios/wifi").then(function (l) { wifiErr = ""; return l.map(wifiRow); },
+                                          function (e) { wifiErr = e.message; return []; });
+    })
+    .then(function (list) { if (asked !== tab) return; devs = list; settle(Date.now()); renderDevs(); })
+    .catch(function (e) {
+      $("err").textContent = t("radios.no_data", e.message);
+      if (++fails >= 3) home();     // PC gone: the deck page has the offline/sleep handling
+    });
+  if (Date.now() - lastTouch > IDLE_MS) home();
+}
+
+// ---- tabs + Wi-Fi password ----
+function setTab(k) {
+  if (k === tab) return;
+  buzz(); tab = k; devs = null; renderDevs.key = null; hidePw();
+  ["bluetooth", "wifi"].forEach(function (x) {
+    $("tab-" + x).classList.toggle("sel", x === k);
+    $("tab-" + x).setAttribute("aria-selected", x === k ? "true" : "false");
+  });
+  renderDevs(); poll();
+}
+function showPw(d) {
+  pwFor = d;
+  $("pw-l").textContent = t("radios.password_for", d.name);
+  $("pw-in").value = "";
+  $("pw").classList.add("show");
+  $("pw-in").focus();
+}
+function hidePw() { pwFor = null; $("pw-in").value = ""; $("pw").classList.remove("show"); $("pw-in").blur(); }
+
+$("pw").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var p = $("pw-in").value, d = pwFor;
+  if (p && d) tapDev(d, p);
+});
+$("pw-x").addEventListener("click", function () { buzz(); hidePw(); });
+$("tab-bluetooth").addEventListener("click", function () { setTab("bluetooth"); });
+$("tab-wifi").addEventListener("click", function () { setTab("wifi"); });
+document.addEventListener("keydown", function () { lastTouch = Date.now(); }, true);
+$("back").addEventListener("click", function () { buzz(); home(); });
+$("bluetooth").addEventListener("click", function () { toggle("bluetooth"); });
+$("wifi").addEventListener("click", function () { toggle("wifi"); });
+document.addEventListener("pointerdown", function () { lastTouch = Date.now(); }, true);
+poll(); setInterval(poll, POLL_MS);
+</script>
+</body>
+</html>
