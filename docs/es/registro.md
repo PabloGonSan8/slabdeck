@@ -469,7 +469,47 @@ izquierda y, a la derecha, los dispositivos emparejados del PC; tocar uno lo con
   `deck-clock-sky.png`: amanecer, mediodía y atardecer del mismo día, tomadas en la tablet cambiando la hora de la
   página y dándole los datos de Open-Meteo de Madrid para esas horas.
 
+## 2026-12-14 — Pantalla de llamada de Discord y ajustes que duran
+
+- Pastillas en la barra superior: **Volver a LoL** (ya existía) y **Volver a Discord** mientras estás en un canal de
+  voz. Mismo diseño: círculo de color con icono, texto y flecha. Si hay partida y llamada a la vez, gana LoL: Discord
+  ya tiene su propia tecla. `/state` lleva `call`.
+- Pantalla de llamada `web/discord.html` (`/discord/ui`), servida por `discord::handle`: participantes con foto,
+  quién habla, volumen y silencio por persona (`SET_USER_VOICE_SETTINGS`) y teclas Micro/Ensordecer/Colgar. Los
+  datos salen del mismo `GET_SELECTED_VOICE_CHANNEL` que ya se pedía cada 700 ms; el deck se suscribe a
+  `SPEAKING_START`/`STOP` al cambiar de canal y lee los eventos en esas mismas llamadas, sin hilo ni sondeo extra.
+- La tablet no tiene internet (`ping` → *Network is unreachable*): las fotos pasan por el PC con `curl.exe`
+  (`/discord/avatar/<id>/<hash>.png`, solo dígitos y hash alfanumérico) y se guardan en `discord-cache/`.
+- Arreglado: las pantallas del mezclador y de Discord leían `ICONS` del deck con `new Function`, pero algunos iconos
+  usan `SPK`, `SCR` o `SUN` → `ReferenceError` y se quedaban sin ningún icono. Ahora la expresión incluye esas
+  variables, como ya hacía el editor.
+- CPU y RAM una encima de otra, y opción `show_load` para ocultarlas.
+- Arreglado: los interruptores (`ai_alerts`, `lock_sync`) solo vivían en memoria y volvían a encenderse al
+  reiniciar. Ahora se guardan en `toggles-off.json`.
+- Comprobado en la tablet por DevTools (`adb forward` al socket del WebView): pastillas, CPU/RAM en lista y la
+  pantalla de llamada con una llamada real.
+
+## 2026-12-14 — Nuevo aspecto: placas mate sobre el cielo, sin perder rendimiento
+
+- El panel toma el cielo del reloj: `#dsky` (noche, amanecer, día, atardecer y el tiempo) detrás de las teclas, con
+  estrellas de noche despejada. Las pantallas de mezclador, radios, G HUB, LoL y Discord comparten `web/theme.css`
+  (servido en `/theme.css`) y reciben la fase del cielo con `?sky=`.
+- Primera versión: teclas de cristal claro con brillo de su color. En la tablet se veía lechoso y con demasiado
+  brillo, así que pasó a **placas oscuras opacas**: el color vive en el icono y solo se enciende al pulsar o si la
+  tecla está activa. Lo mismo en el resto de pantallas: fuera brillos radiales, halos y reflejos blancos; pestañas y
+  barras del mezclador más sobrias; Colgar ya no es un bloque rojo.
+- Medido en la tablet (`dumpsys gfxinfo`, escenas por DevTools). Una placa semitransparente costaba 3-5 ms más por
+  frame al pulsar (p50 23 → 18 ms); opaca vuelve a lo de antes. A/B en la misma sesión, diseño viejo frente a nuevo:
+  pulsar tecla p50 21-23 ms en los dos; cambiar panel↔reloj p50 16-17 frente a 17-18 ms y menos frames lentos;
+  pasar páginas p90 25-27 ms (antes 36-40) y abrir carpeta p90 25-28 ms (antes 28-32).
+- Editor de escritorio con el mismo cielo y las mismas placas, sin títulos en mayúsculas.
+- Capturas del README rehechas en la tablet. El mezclador, LoL y la llamada de Discord usan datos de ejemplo
+  inyectados por DevTools; la ciudad se muestra como Madrid.
+
 ## Pendiente
+- [ ] Probar la pantalla de llamada con más gente: aro de quién habla, volumen y silencio por persona.
+- [ ] Probar Micro/Ensordecer/Colgar desde la pantalla de llamada.
+- [ ] Comprobar que *Avisos de IA* sigue apagado tras `scripts\restart.ps1`.
 - [ ] Probar la pantalla de G HUB desde la tablet: tocar un DPI y ver que el ratón cambia de verdad.
 - [ ] Probar la pantalla de LoL en una partida real: el nombre de los eventos, el aprendizaje del orden y la apertura automática.
 - [ ] Probar en la tablet los interruptores de Bluetooth y Wi-Fi (lectura ya funciona). Ojo: apagar Wi-Fi corta la red del PC.

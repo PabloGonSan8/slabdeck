@@ -99,6 +99,9 @@ Nicht alles passt in ein 4×3-Raster, deshalb öffnen manche Tasten eigene Bilds
     <td align="center"><img src="../../docs/assets/deck-ghub.png" alt="Logitech G HUB: DPI, Abfragerate und Beleuchtung" width="420"><br><sub><b>G HUB</b> — DPI, Abfragerate und Beleuchtung einer Logitech-Maus.</sub></td>
     <td align="center"><img src="../../docs/assets/deck-lol.png" alt="Begleitbildschirm für League of Legends" width="420"><br><sub><b>League of Legends</b> — importierter Build (iTero, Blitz, Mobalytics, U.GG…) oder dein Gold, Skill-Reihenfolge, Ziele und Gegner.<br><i>Beispieldaten einer Partie.</i></sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="../../docs/assets/deck-discord.png" alt="Discord-Anrufbildschirm mit Teilnehmern, Lautstärke pro Person und Anrufsteuerung" width="420"><br><sub><b>Discord-Anruf</b> — wer im Anruf ist und wer spricht, Lautstärke und Stummschaltung pro Person, dazu Mikro, Taubschalten und Auflegen.<br><i>Beispieldaten.</i></sub></td>
+  </tr>
 </table>
 
 ### Editor

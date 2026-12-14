@@ -37,6 +37,7 @@ Neuinstallation.
 | `lang` | nein | Sprache der Oberfläche: `"es"`, `"en"` oder `"auto"`/fehlend, um der Windows-Anzeigesprache zu folgen. |
 | `location` | nein | Stadtname + Breite/Länge für das Wetter der Uhr (`name`, `lat`, `lon`). |
 | `hour12` | nein | Zeitformat der Uhr: `true` = 12 Stunden (6:30 PM), `false` = 24 Stunden (18:30), fehlend = das der Sprache. Einstellbar mit dem 24H/12H-Schalter der Uhr oder im Editor. |
+| `show_load` | nein | `false` blendet CPU und RAM in der oberen Leiste aus. Fehlt = sichtbar. Auch im Editor. |
 | `focus_close` | nein | Programme, die beim Start einer Fokus-Sitzung geschlossen werden, z. B. `Discord.exe`. |
 | `pages` | ja | Array von Seiten. Mindestens eine. |
 | `page.name` | ja | Beschriftung in der Tab-Leiste. |
@@ -158,6 +159,9 @@ Vollbild-Benachrichtigung („Fokus vorbei. Mach eine Pause.“).
 |---|---|---|
 | `ai_alerts` | an | Aus = mit `POST /notify?from=ai` gesendete Hinweise verwerfen; normale Hinweise kommen weiter an. |
 | `lock_sync` | an | Aus = das Tablet folgt nicht mehr dem Sperren/Ruhezustand/Entsperren des PCs. |
+
+Ausgeschaltete Schalter werden in `toggles-off.json` (in `.gitignore`) gespeichert und bleiben nach einem Neustart
+von Server oder PC aus. Vorher lebten sie nur im Speicher und gingen wieder an.
 
 Eine Taste mit einem Schalter in ihrem `do` bekommt eine LED und ein An/Aus-Aussehen. Editor und Server lehnen unbekannte
 Schalter ab.

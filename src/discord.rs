@@ -6,15 +6,23 @@
 //! grants is cached in `discord-token.json`. Both files are personal and gitignored.
 //!
 //! Discord undoes RPC voice changes when the connection closes, so the deck keeps one open.
+//!
+//! The call screen on the tablet (`web/discord.html`):
+//! - `GET  /discord`     `{ready, error, mute, deaf, in_channel, channel, members: [{id, name, avatar, vol, mute, self_mute, self_deaf, speaking, me}]}`
+//! - `POST /discord`     `{"act": "mute"|"deafen"|"leave"}` or `{"user": id, "vol"?: 0-200, "mute"?: bool}` (only on this PC's Discord)
+//! - `GET  /discord/ui`  the page itself, opened by the deck's "Back to Discord" pill
+//! - `GET  /discord/avatar/<user id>/<hash>.png`  profile pictures through the PC (the tablet has no internet), cached in `discord-cache/`
 
 use serde_json::{json, Value};
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+use std::io::{self, Cursor, Read, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
+use tiny_http::{Header, Method, Request, Response};
 
 /// Values of the `{"discord": …}` step.
 pub const ACTIONS: [&str; 3] = ["mute", "deafen", "leave"];
@@ -25,6 +33,9 @@ const POLL: Duration = Duration::from_millis(700);
 const RETRY: Duration = Duration::from_secs(5);
 const RED: &str = "#FF6B5E";
 const OFF: &str = "#4A5360";
+const PAGE: &str = include_str!("../web/discord.html");
+const MAX_BODY: u64 = 4 * 1024;
+const AVATARS: &str = "discord-cache";
 
 #[derive(Clone)]
 #[allow(clippy::struct_excessive_bools)] // mirrors Discord's own voice flags
@@ -34,12 +45,24 @@ struct Voice {
     deaf: bool,
     in_channel: bool,
     error: Option<String>,
+    /// Voice channel name and the people in it, as `GET /discord` sends them (without `speaking`).
+    channel: String,
+    members: Vec<Value>,
+    /// User ids talking right now (Discord's `SPEAKING_START` / `SPEAKING_STOP` events).
+    speaking: Vec<String>,
 }
-const NOT_READY: Voice = Voice { ready: false, mute: false, deaf: false, in_channel: false, error: None };
+const NOT_READY: Voice = Voice {
+    ready: false, mute: false, deaf: false, in_channel: false, error: None,
+    channel: String::new(), members: Vec::new(), speaking: Vec::new(),
+};
 
 static VOICE: Mutex<Voice> = Mutex::new(NOT_READY);
+enum Act {
+    Key(&'static str),
+    User { id: String, vol: Option<u64>, mute: Option<bool> },
+}
 /// Action plus a "done" signal, so the press answers only once the new state is readable.
-type Cmd = (&'static str, Sender<()>);
+type Cmd = (Act, Sender<()>);
 static CMDS: OnceLock<Sender<Cmd>> = OnceLock::new();
 const ACT_WAIT: Duration = Duration::from_secs(2);
 
@@ -60,9 +83,19 @@ pub fn start() {
     }
 }
 
+/// In a voice channel right now: the tablet offers a way back to the Discord folder.
+pub fn in_call() -> bool {
+    let v = voice();
+    v.ready && v.in_channel
+}
+
 /// Runs a `{"discord": action}` step. Errors are shown on the tablet.
 pub fn act(action: &str) -> Result<(), String> {
     let a = ACTIONS.iter().find(|x| **x == action).ok_or_else(|| crate::tr_with("discord.unknown_discord_action", &[&action]))?;
+    send(Act::Key(a))
+}
+
+fn send(a: Act) -> Result<(), String> {
     {
         let v = voice();
         if !v.ready {
@@ -73,6 +106,103 @@ pub fn act(action: &str) -> Result<(), String> {
     CMDS.get().ok_or_else(|| crate::tr("discord.not_connected"))?.send((a, done)).map_err(|e| e.to_string())?;
     let _ = wait.recv_timeout(ACT_WAIT); // ponytail: slow/dropped = the regular poll catches up
     Ok(())
+}
+
+/// `/discord` and `/discord/ui`: the call screen.
+pub fn handle(req: &mut Request, path: &str) -> Response<Cursor<Vec<u8>>> {
+    let typed = |body: String, ct: &str| {
+        let r = Response::from_string(body);
+        match Header::from_bytes("Content-Type", ct) {
+            Ok(h) => r.with_header(h),
+            Err(()) => r,
+        }
+    };
+    match (req.method(), path) {
+        (Method::Get, "/discord/ui") => typed(PAGE.into(), "text/html; charset=utf-8"),
+        (Method::Get, "/discord") => typed(call_json().to_string(), "application/json"),
+        (Method::Post, "/discord") => {
+            let mut raw = String::new();
+            let _ = req.as_reader().take(MAX_BODY).read_to_string(&mut raw);
+            let v: Value = serde_json::from_str(&raw).unwrap_or_default();
+            let r = if let Some(a) = v["act"].as_str() {
+                act(a)
+            } else if let Some(id) = v["user"].as_str() {
+                send(Act::User { id: id.into(), vol: v["vol"].as_u64().map(|x| x.min(200)), mute: v["mute"].as_bool() })
+            } else {
+                Err(crate::tr("common.invalid_json"))
+            };
+            match r {
+                Ok(()) => typed(call_json().to_string(), "application/json"),
+                Err(e) => Response::from_string(e).with_status_code(500),
+            }
+        }
+        _ => Response::from_string("not found").with_status_code(404),
+    }
+}
+
+fn call_json() -> Value {
+    let v = voice().clone();
+    let members: Vec<Value> = v
+        .members
+        .into_iter()
+        .map(|mut m| {
+            m["speaking"] = json!(m["id"].as_str().is_some_and(|id| v.speaking.iter().any(|s| s == id)));
+            m
+        })
+        .collect();
+    json!({ "ready": v.ready, "error": v.error, "mute": v.mute || v.deaf, "deaf": v.deaf,
+            "in_channel": v.in_channel, "channel": v.channel, "members": members })
+}
+
+/// One person of `GET_SELECTED_VOICE_CHANNEL`'s `voice_states`, as the tablet draws it.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped to 0-200 first
+fn member(s: &Value, me: &str) -> Value {
+    let u = &s["user"];
+    let id = u["id"].as_str().unwrap_or_default();
+    let name = [&s["nick"], &u["global_name"], &u["username"]].into_iter().find_map(|n| n.as_str().filter(|n| !n.is_empty()));
+    let avatar = u["avatar"].as_str().map(|h| format!("/discord/avatar/{id}/{h}.png"));
+    let vs = &s["voice_state"];
+    json!({ "id": id, "name": name.unwrap_or("?"), "avatar": avatar, "vol": s["volume"].as_f64().map_or(100, |x| x.clamp(0.0, 200.0).round() as u64),
+            "mute": s["mute"] == true, "self_mute": vs["self_mute"] == true || vs["mute"] == true,
+            "self_deaf": vs["self_deaf"] == true || vs["deaf"] == true, "me": id == me })
+}
+
+/// Answers `/discord/avatar/<id>/<hash>.png`. Own thread: the first download takes a moment.
+/// ponytail: the cache only grows, one ~4 KB file per person ever seen in a call; delete the folder to reset.
+pub fn serve_avatar(req: Request, path: &str) {
+    let res = match avatar(path.trim_start_matches("/discord/avatar/")) {
+        Ok(b) => {
+            let r = Response::from_data(b);
+            let r = match Header::from_bytes("Content-Type", "image/png") {
+                Ok(h) => r.with_header(h),
+                Err(()) => r,
+            };
+            match Header::from_bytes("Cache-Control", "max-age=31536000, immutable") {
+                Ok(h) => r.with_header(h), // a new picture gets a new hash
+                Err(()) => r,
+            }
+        }
+        Err(e) => Response::from_string(e).with_status_code(404),
+    };
+    if let Err(e) = req.respond(res) {
+        eprintln!("respond failed: {e}");
+    }
+}
+
+fn avatar(p: &str) -> Result<Vec<u8>, String> {
+    // only "<digits>/<hash>.png": nothing else reaches the disk or the URL
+    let (id, hash) = p.strip_suffix(".png").and_then(|p| p.split_once('/')).ok_or("bad avatar path")?;
+    let ok = !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) && !hash.is_empty() && hash.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    if !ok {
+        return Err("bad avatar path".into());
+    }
+    let file = Path::new(AVATARS).join(format!("{id}-{hash}.png"));
+    if let Ok(b) = fs::read(&file) {
+        return Ok(b);
+    }
+    let b = super::lol::curl(&format!("https://cdn.discordapp.com/avatars/{id}/{hash}.png?size=64"), false)?;
+    let _ = fs::create_dir_all(AVATARS).and_then(|()| fs::write(&file, &b)); // ponytail: no cache = download again next time
+    Ok(b)
 }
 
 /// Live look of Discord keys in `/state`: crossed-out mic or headphones in red while muted or deafened,
@@ -123,7 +253,7 @@ fn session(rx: &Receiver<Cmd>) -> Result<(), String> {
         rpc.refresh().map_err(|e| e.to_string())?;
         match rx.recv_timeout(POLL) {
             Ok((a, done)) => {
-                rpc.act(a).map_err(|e| e.to_string())?;
+                rpc.act(&a).map_err(|e| e.to_string())?;
                 rpc.refresh().map_err(|e| e.to_string())?;
                 let _ = done.send(()); // the press may have stopped waiting
             }
@@ -136,13 +266,17 @@ fn session(rx: &Receiver<Cmd>) -> Result<(), String> {
 struct Rpc {
     pipe: File,
     nonce: u64,
+    /// Our own user id, to tell "me" apart in the call.
+    me: String,
+    /// Voice channel whose speaking events we are subscribed to.
+    listening: String,
 }
 
 impl Rpc {
     fn connect(client_id: &str) -> Result<Self, String> {
         for n in 0..10 {
             let Ok(pipe) = File::options().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{n}")) else { continue };
-            let mut rpc = Rpc { pipe, nonce: 0 };
+            let mut rpc = Rpc { pipe, nonce: 0, me: String::new(), listening: String::new() };
             rpc.send(0, &json!({ "v": 1, "client_id": client_id })).map_err(|e| e.to_string())?;
             let (_, ready) = rpc.recv().map_err(|e| e.to_string())?;
             if ready["evt"] == "READY" {
@@ -178,14 +312,20 @@ impl Rpc {
 
     /// One command. Outer error = the pipe broke (reconnect); inner error = Discord said no.
     fn call(&mut self, cmd: &str, args: &Value) -> io::Result<Result<Value, String>> {
+        self.request(json!({ "cmd": cmd, "args": args }))
+    }
+
+    fn request(&mut self, mut frame: Value) -> io::Result<Result<Value, String>> {
         self.nonce += 1;
         let nonce = self.nonce.to_string();
-        self.send(1, &json!({ "cmd": cmd, "args": args, "nonce": nonce }))?;
+        frame["nonce"] = json!(nonce);
+        self.send(1, &frame)?;
         loop {
             let (op, v) = self.recv()?;
             match op {
                 2 => return Err(io::Error::other(crate::tr_with("discord.closed_connection", &[&v["message"]]))),
                 3 => self.send(4, &v)?, // ping -> pong
+                _ if v["cmd"] == "DISPATCH" => speaking(&v),
                 _ if v["nonce"] == nonce.as_str() => {
                     return Ok(if v["evt"] == "ERROR" {
                         Err(v["data"]["message"].as_str().map_or_else(|| crate::tr("discord.error"), str::to_owned))
@@ -199,7 +339,11 @@ impl Rpc {
     }
 
     fn authenticate(&mut self, token: &str) -> Result<bool, String> {
-        Ok(self.call("AUTHENTICATE", &json!({ "access_token": token })).map_err(|e| e.to_string())?.is_ok())
+        let r = self.call("AUTHENTICATE", &json!({ "access_token": token })).map_err(|e| e.to_string())?;
+        if let Ok(d) = &r {
+            d["user"]["id"].as_str().unwrap_or_default().clone_into(&mut self.me);
+        }
+        Ok(r.is_ok())
     }
 
     /// Cached token, then refresh token, then (first time or revoked) Discord's "Authorize" popup.
@@ -234,6 +378,20 @@ impl Rpc {
     fn refresh(&mut self) -> io::Result<()> {
         let settings = self.call("GET_VOICE_SETTINGS", &json!({}))?;
         let channel = self.call("GET_SELECTED_VOICE_CHANNEL", &json!({}))?;
+        let id = channel.as_ref().ok().and_then(|c| c["id"].as_str()).unwrap_or_default().to_owned();
+        if id != self.listening {
+            // ponytail: no UNSUBSCRIBE; stray events from the old channel only mark ids not in `members`
+            voice().speaking.clear();
+            if !id.is_empty() {
+                for evt in ["SPEAKING_START", "SPEAKING_STOP"] {
+                    let r = self.request(json!({ "cmd": "SUBSCRIBE", "evt": evt, "args": { "channel_id": id } }))?;
+                    if let Err(e) = r {
+                        eprintln!("Discord {evt}: {e}");
+                    }
+                }
+            }
+            self.listening = id;
+        }
         let mut v = voice();
         match settings {
             Ok(s) => {
@@ -249,21 +407,43 @@ impl Rpc {
         }
         if let Ok(c) = channel {
             v.in_channel = !c.is_null();
+            c["name"].as_str().unwrap_or_default().clone_into(&mut v.channel);
+            v.members = super::items(&c["voice_states"]).map(|s| member(s, &self.me)).collect();
         }
         Ok(())
     }
 
-    fn act(&mut self, a: &str) -> io::Result<()> {
+    fn act(&mut self, a: &Act) -> io::Result<()> {
         let v = voice().clone();
         let r = match a {
-            "mute" => self.call("SET_VOICE_SETTINGS", &json!({ "mute": !(v.mute || v.deaf) }))?,
-            "deafen" => self.call("SET_VOICE_SETTINGS", &json!({ "deaf": !v.deaf }))?,
-            _ => self.call("SELECT_VOICE_CHANNEL", &json!({ "channel_id": null }))?,
+            Act::User { id, vol, mute } => {
+                let mut args = json!({ "user_id": id });
+                if let Some(x) = vol {
+                    args["volume"] = json!(x);
+                }
+                if let Some(m) = mute {
+                    args["mute"] = json!(m);
+                }
+                self.call("SET_USER_VOICE_SETTINGS", &args)?
+            }
+            Act::Key("mute") => self.call("SET_VOICE_SETTINGS", &json!({ "mute": !(v.mute || v.deaf) }))?,
+            Act::Key("deafen") => self.call("SET_VOICE_SETTINGS", &json!({ "deaf": !v.deaf }))?,
+            Act::Key(_) => self.call("SELECT_VOICE_CHANNEL", &json!({ "channel_id": null }))?,
         };
         if let Err(e) = r {
-            eprintln!("Discord {a}: {e}");
+            eprintln!("Discord: {e}");
         }
         Ok(())
+    }
+}
+
+/// `SPEAKING_START` / `SPEAKING_STOP` for the channel we are in.
+fn speaking(ev: &Value) {
+    let Some(id) = ev["data"]["user_id"].as_str() else { return };
+    let mut v = voice();
+    v.speaking.retain(|s| s != id);
+    if ev["evt"] == "SPEAKING_START" {
+        v.speaking.push(id.to_owned());
     }
 }
 
@@ -320,6 +500,20 @@ mod tests {
     }
 
     #[test]
+    fn member_should_pick_nick_avatar_and_flags() {
+        let s = json!({ "nick": "", "volume": 150.4, "mute": true,
+            "user": { "id": "7", "username": "pab", "global_name": "Pablo", "avatar": "abc" },
+            "voice_state": { "self_mute": false, "self_deaf": true } });
+        let m = member(&s, "7");
+        assert_eq!(m["name"], "Pablo"); // empty nick falls back
+        assert_eq!(m["avatar"], "/discord/avatar/7/abc.png");
+        assert_eq!((m["vol"].clone(), m["mute"].clone(), m["self_deaf"].clone(), m["me"].clone()), (json!(150), json!(true), json!(true), json!(true)));
+        assert!(avatar("7/../x.png").is_err() && avatar("x/abc.png").is_err() && avatar("7/abc").is_err());
+        let bare = member(&json!({ "user": { "id": "8", "username": "x" } }), "7");
+        assert_eq!((bare["name"].clone(), bare["avatar"].clone(), bare["vol"].clone()), (json!("x"), Value::Null, json!(100)));
+    }
+
+    #[test]
     fn decorate_should_show_live_voice_state() {
         let key = |a: &str| json!({ "label": "x", "icon": "mic", "color": "#8C9EFF", "do": [{ "discord": a }] });
         let look = |a: &str| {
@@ -327,7 +521,7 @@ mod tests {
             decorate(&key(a), &mut out);
             out
         };
-        *voice() = Voice { ready: true, mute: true, deaf: false, in_channel: true, error: None };
+        *voice() = Voice { ready: true, mute: true, in_channel: true, ..NOT_READY };
         assert_eq!(look("mute")["icon"], "mic_off");
         assert_eq!(look("mute")["color"], RED);
         assert_eq!(look("mute")["flip"], json!({ "icon": "mic", "color": "#8C9EFF", "active": false }));

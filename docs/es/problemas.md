@@ -24,6 +24,7 @@ falla, el problema es el servidor.
 | Las teclas no hacen nada | servidor parado, config inválida o toast de error | mira el toast, `/state` y la consola |
 | El tiempo está vacío | el PC no llega a Open-Meteo, o falta `location` en `deck.json` | revisa la conexión del PC y `location` |
 | `slabdeck.exe` se cierra al arrancar | el puerto 8765 ya está ocupado | otra instancia del deck; ciérrala o mira `netstat` |
+| La tablet se desconecta al cerrar una terminal | `slabdeck.exe` se lanzó desde esa terminal y murió con ella | ejecuta `scripts\restart.ps1`: arranca el deck desacoplado, como el autostart |
 | Doble clic en `slabdeck.exe` abre el editor | ya hay un deck en marcha | es intencionado: la segunda instancia es el editor |
 | El editor no abre | falta WebView2 y no hay navegador Chromium | instala WebView2 Runtime (gratis, de Microsoft) o abre `http://127.0.0.1:8765/editor` |
 | Discord dice “no autorizado” | falta o está mal `discord.json` | registra la app y reinicia con Discord abierto |

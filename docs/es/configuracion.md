@@ -37,6 +37,7 @@ sin reinstalar.
 | `lang` | no | Idioma de la interfaz: `"es"`, `"en"`, o `"auto"`/ausente para seguir el idioma de Windows. |
 | `location` | no | Ciudad + latitud/longitud para el tiempo del reloj (`name`, `lat`, `lon`). |
 | `hour12` | no | Formato de hora del reloj: `true` = 12 horas (6:30 PM), `false` = 24 horas (18:30), ausente = el habitual del idioma. Se cambia con el interruptor 24H/12H del reloj o en el editor. |
+| `show_load` | no | `false` oculta CPU y RAM de la barra superior. Ausente = se muestran. También en el editor. |
 | `focus_close` | no | Ejecutables que se cierran al empezar una sesión de concentración, p. ej. `Discord.exe`. |
 | `pages` | sí | Array de páginas. Al menos una. |
 | `page.name` | sí | Etiqueta en la barra de pestañas. |
@@ -159,6 +160,9 @@ aviso a pantalla completa (“Fin de la concentración. Descansa.”).
 |---|---|---|
 | `ai_alerts` | encendido | Apagado = descarta los avisos de `POST /notify?from=ai`; los avisos normales siguen llegando. |
 | `lock_sync` | encendido | Apagado = la tablet deja de seguir el bloqueo/suspensión/desbloqueo del PC. |
+
+Los interruptores apagados se guardan en `toggles-off.json` (en `.gitignore`) y siguen apagados tras reiniciar el
+servidor o el PC. Antes solo vivían en memoria y volvían a encenderse.
 
 Una tecla con un interruptor en su `do` tiene LED y aspecto de encendido/apagado. El editor y el servidor rechazan
 interruptores desconocidos.

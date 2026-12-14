@@ -36,6 +36,7 @@ Edits are live: the tablet re-reads the deck on every `/state` poll (about 1.5 s
 | `lang` | no | UI language: `"es"`, `"en"`, or `"auto"`/absent to follow the Windows display language. |
 | `location` | no | City name + latitude/longitude for the clock's weather (`name`, `lat`, `lon`). |
 | `hour12` | no | Clock time format: `true` = 12-hour (6:30 PM), `false` = 24-hour (18:30), absent = what the language uses. Set from the clock's 24H/12H switch or the editor. |
+| `show_load` | no | `false` hides CPU and RAM from the top bar. Missing = shown. Also in the editor. |
 | `focus_close` | no | Executables closed when a focus session starts, e.g. `Discord.exe`. |
 | `pages` | yes | Array of pages. At least one. |
 | `page.name` | yes | Label in the tab bar. |
@@ -157,6 +158,9 @@ notification (“Focus over. Take a break.”).
 |---|---|---|
 | `ai_alerts` | on | Off = discard notices sent with `POST /notify?from=ai`; normal notices still arrive. |
 | `lock_sync` | on | Off = the tablet stops following the PC's lock/sleep/unlock state. |
+
+Toggles you switch off are saved in `toggles-off.json` (gitignored) and stay off after restarting the server or the
+PC. They used to live only in memory and came back on.
 
 A button with a toggle in its `do` gets an LED and an on/off look. The editor and the server reject unknown toggles.
 

@@ -55,7 +55,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner) // plain data, nothing a panic could leave half-done
 }
 
-fn curl(url: &str, insecure: bool) -> Result<Vec<u8>, String> {
+pub fn curl(url: &str, insecure: bool) -> Result<Vec<u8>, String> {
     let mut c = Command::new("curl");
     c.args(["-sSf", "--max-time", "8"]);
     if insecure {

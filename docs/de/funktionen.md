@@ -60,6 +60,9 @@ Die obere Leiste zeigt CPU- und RAM-Auslastung, alle 2 Sekunden gemessen (`GetSy
 `DEVPKEY_Bluetooth_Battery` (Classic) oder den GATT-Battery-Dienst (Low Energy). Rot bei 20 % oder weniger.
 Meldet kein Gerät einen Akku, wird nichts angezeigt.
 
+CPU und RAM stehen untereinander. Zum Ausblenden: im Editor *Allgemeine Einstellungen › CPU und RAM auf dem Tablet ›
+Ausblenden* (speichert `"show_load": false` in `deck.json`).
+
 ## Fokus-Modus
 
 Eine Taste mit `{"focus": 25}`:
@@ -153,6 +156,23 @@ kostenlose App:
 Einschränkungen: Discord macht RPC-Sprachänderungen rückgängig, wenn die Verbindung schließt, daher hält das Pult eine offen.
 Stoppt das Pult, stellt Discord deinen vorherigen Stumm-/Taub-Zustand wieder her. Nur der App-Besitzer und seine Tester
 können die Tasten nutzen.
+
+### Anruf-Bildschirm
+
+Solange du in einem Sprachkanal bist, zeigt die obere Leiste die Schaltfläche **Zurück zu Discord**. Sie öffnet
+`/discord/ui`, einen eigenen Bildschirm auf dem Tablet:
+
+- alle im Anruf mit Bild, Name und „Du“ bei dir; wer spricht, leuchtet mit einem grünen Ring (Discords Ereignisse
+  `SPEAKING_START`/`SPEAKING_STOP`), ein rotes Symbol zeigt, wer sich stumm oder taub geschaltet hat;
+- Lautstärke pro Person von 0 bis 200 % (100 % = Discords Standard) und eine Taste, um nur diese Person stumm zu
+  schalten. Wie in Discord ändert das nur, was du hörst;
+- große Tasten **Mikro**, **Taub** und **Auflegen** mit Live-Zustand.
+
+Nach dem Auflegen geht es nach etwa 3 Sekunden von selbst zurück zum Deck. Das Tablet hat kein Internet, deshalb lädt
+der PC die Bilder (`/discord/avatar/…`) und speichert sie in `discord-cache/` (in `.gitignore`; zum Leeren löschen).
+
+Leistung: Der Bildschirm fragt den PC nur, solange er offen ist, alle 0,8 s und hat keine Animationen; der grüne Ring
+wechselt sofort. Läuft gleichzeitig ein LoL-Spiel, erscheint nur **Zurück zu LoL**.
 
 ## League of Legends
 

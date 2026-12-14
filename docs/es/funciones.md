@@ -59,6 +59,9 @@ La barra superior muestra CPU y RAM cada 2 segundos (`GetSystemTimes`, `GlobalMe
 minuto con `DEVPKEY_Bluetooth_Battery` (Classic) o el servicio GATT Battery (Low Energy). En rojo a ≤ 20 %. Si
 ningún dispositivo informa, no se muestra nada.
 
+CPU y RAM salen una encima de otra. Para quitarlas: en el editor, *Ajustes generales › CPU y RAM en la tablet ›
+Ocultar* (guarda `"show_load": false` en `deck.json`).
+
 ## Modo concentración
 
 Una tecla con `{"focus": 25}`:
@@ -153,6 +156,23 @@ una app gratuita:
 Limitaciones: Discord deshace los cambios de voz por RPC cuando se cierra la conexión, así que el deck mantiene una
 abierta. Si el deck se cierra, Discord restaura tu estado anterior de silencio/ensordecimiento. Solo el dueño de la
 app y sus testers pueden usar las teclas.
+
+### Pantalla de llamada
+
+Mientras estás en un canal de voz, la barra superior muestra la pastilla **Volver a Discord**. Abre `/discord/ui`, una
+pantalla propia en la tablet:
+
+- cada persona de la llamada con su foto, nombre y “Tú” en tu caso; quien habla se ilumina con un aro verde (eventos
+  `SPEAKING_START`/`SPEAKING_STOP` de Discord) y un icono rojo marca a quien se ha silenciado o ensordecido;
+- volumen por persona de 0 a 200 % (100 % = el normal de Discord) y botón para silenciar solo a esa persona. Igual que
+  en Discord, solo cambia lo que oyes tú;
+- teclas grandes de **Micro**, **Ensordecer** y **Colgar** con su estado en vivo.
+
+Al colgar vuelve sola al deck en unos 3 segundos. La tablet no tiene internet, así que las fotos las descarga el PC
+(`/discord/avatar/…`) y las guarda en `discord-cache/` (en `.gitignore`; bórrala para vaciarla).
+
+Rendimiento: la pantalla pregunta al PC cada 0,8 s solo mientras está abierta y no tiene animaciones; el aro verde
+cambia de golpe. Si a la vez hay una partida de LoL, sale solo la pastilla **Volver a LoL**.
 
 ## League of Legends
 

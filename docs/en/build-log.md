@@ -451,7 +451,46 @@ The tablet sends its own `Origin`; `curl` and `deck.exe notify` send none and ke
   dawn, midday and dusk of the same day, taken on the tablet by shifting the page's clock and feeding it Madrid's
   Open-Meteo data for those hours.
 
+## 2026-12-14 — Discord call screen and settings that last
+
+- Pills in the top bar: **Back to LoL** (already there) and **Back to Discord** while you are in a voice channel.
+  Same design: coloured circle with an icon, label and chevron. With a match and a call at once, LoL wins: Discord
+  already has its own key. `/state` carries `call`.
+- Call screen `web/discord.html` (`/discord/ui`), served by `discord::handle`: people with pictures, who is talking,
+  per-person volume and mute (`SET_USER_VOICE_SETTINGS`) and Mic/Deafen/Hang up keys. The data comes from the same
+  `GET_SELECTED_VOICE_CHANNEL` already polled every 700 ms; the deck subscribes to `SPEAKING_START`/`STOP` when the
+  channel changes and reads the events during those same calls, with no extra thread or polling.
+- The tablet has no internet (`ping` → *Network is unreachable*): pictures go through the PC with `curl.exe`
+  (`/discord/avatar/<id>/<hash>.png`, digits and alphanumeric hash only) and are kept in `discord-cache/`.
+- Fixed: the mixer and Discord screens read the deck's `ICONS` with `new Function`, but some icons use `SPK`, `SCR`
+  or `SUN` → `ReferenceError` and no icons at all. The expression now includes those variables, as the editor did.
+- CPU and RAM stacked, and a `show_load` option to hide them.
+- Fixed: toggles (`ai_alerts`, `lock_sync`) lived only in memory and came back on after a restart. They are now
+  saved in `toggles-off.json`.
+- Checked on the tablet through DevTools (`adb forward` to the WebView socket): pills, stacked CPU/RAM and the call
+  screen with a real call.
+
+## 2026-12-14 — New look: matte slabs on the sky, no performance lost
+
+- The deck takes the clock's sky: `#dsky` (night, dawn, day, dusk and the weather) behind the keys, with stars on a
+  clear night. The mixer, radios, G HUB, LoL and Discord screens share `web/theme.css` (served at `/theme.css`) and
+  get the sky phase through `?sky=`.
+- First version: light glass keys lit in their colour. On the tablet it looked milky and too bright, so it became
+  **opaque dark slabs**: the colour lives in the icon and only lights up when pressed or when the key is on. Same on
+  the other screens: no radial glows, halos or white highlights; calmer tabs and mixer bars; Hang up is no longer a
+  solid red block.
+- Measured on the tablet (`dumpsys gfxinfo`, scenes driven over DevTools). A see-through slab cost 3-5 ms more per
+  frame on press (p50 23 → 18 ms); opaque is back to the old cost. Same-session A/B, old look against new: key press
+  p50 21-23 ms for both; deck↔clock p50 16-17 vs 17-18 ms with fewer slow frames; page swipe p90 25-27 ms (was
+  36-40) and opening a folder p90 25-28 ms (was 28-32).
+- The desktop editor gets the same sky and slabs, without all-caps headings.
+- README screenshots retaken on the tablet. The mixer, LoL and the Discord call use sample data injected over
+  DevTools; the city is shown as Madrid.
+
 ## Pending
+- [ ] Try the call screen with more people: talking ring, per-person volume and mute.
+- [ ] Try Mic/Deafen/Hang up from the call screen.
+- [ ] Check that *AI alerts* stays off after `scripts\restart.ps1`.
 - [ ] Test the G HUB screen from the tablet: tap a DPI and see the mouse actually change.
 - [ ] Test the LoL screen in a real game: event names, order learning and auto-open.
 - [ ] Test the Bluetooth and Wi-Fi switches on the tablet (reading already works). Careful: turning off Wi-Fi cuts the PC's network.
