@@ -34,6 +34,8 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 const ADDR: &str = "127.0.0.1:8765";
 const PAGE: &str = include_str!("../web/index.html");
+/// Shared look of the companion screens (mixer, radios, G HUB, League, Discord).
+const THEME: &str = include_str!("../web/theme.css");
 /// Clock digits: Martian Mono (SIL OFL 1.1, `web/fonts/OFL.txt`), cut down to digits and a few symbols.
 const CLOCK_FONT: &[u8] = include_bytes!("../web/fonts/martian-mono.woff2");
 const MAX_BODY: u64 = 64 * 1024;
@@ -41,6 +43,8 @@ const MAX_NOTE_CHARS: usize = 200;
 const KEEP_NOTES: usize = 20;
 /// Switches the tablet can flip with `{"toggle": name}`. All start on.
 const TOGGLES: [&str; 2] = ["ai_alerts", "lock_sync"];
+/// The ones switched off, kept across restarts (personal, gitignored).
+const OFF_FILE: &str = "toggles-off.json";
 
 struct Note {
     id: u64,
@@ -73,6 +77,13 @@ struct State {
 struct Shared(Arc<Mutex<State>>);
 
 impl Shared {
+    /// Fresh state with the switches turned off in an earlier run still off.
+    fn restored() -> Self {
+        let st = Self::default();
+        st.lock().off = fs::read_to_string(OFF_FILE).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        st
+    }
+
     /// A panic in one handler thread must not take the whole deck down, so poisoning is ignored:
     /// `State` has no invariants that a half-finished update could break.
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -539,6 +550,9 @@ fn run_step(st: &Shared, s: &Value) -> Result<(), String> {
         } else {
             state.off.push(t.into());
         }
+        if !cfg!(test) {
+            fs::write(OFF_FILE, json!(state.off).to_string()).map_err(|e| format!("{OFF_FILE}: {e}"))?;
+        }
         Ok(())
     } else {
         Err(tr_with("pc.unknown_step", &[s]))
@@ -584,10 +598,10 @@ fn state_json(st: &Shared) -> Result<Value, String> {
         })
         .collect();
     let notes: Vec<Value> = s.notes.iter().map(|n| json!({ "id": n.id, "text": n.text, "toast": n.toast })).collect();
-    let load = s.load.map(|(cpu, ram)| json!({ "cpu": cpu, "ram": ram }));
+    let load = s.load.filter(|_| d["show_load"] != false).map(|(cpu, ram)| json!({ "cpu": cpu, "ram": ram }));
     Ok(json!({ "notes": notes, "pages": pages, "location": d["location"], "load": load,
                "batteries": s.batteries, "focus": s.focus_until.saturating_sub(now()), "focus_len": s.focus_len,
-               "lol": lol::in_game(), "lang": i18n::lang(), "hour12": d["hour12"] }))
+               "lol": lol::in_game(), "call": discord::in_call(), "lang": i18n::lang(), "hour12": d["hour12"] }))
 }
 
 fn body_text(req: &mut Request) -> String {
@@ -718,6 +732,7 @@ fn send_ai_notice(name: &str) {
     }
 }
 
+#[allow(clippy::too_many_lines)] // the router: one arm per screen
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("notify") {
@@ -742,9 +757,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let html = header("Content-Type", "text/html; charset=utf-8")?;
     let json_ct = header("Content-Type", "application/json")?;
     let js = header("Content-Type", "text/javascript; charset=utf-8")?;
+    let css = header("Content-Type", "text/css; charset=utf-8")?;
     let woff2 = header("Content-Type", "font/woff2")?;
     let no_store = header("Cache-Control", "no-store")?;
-    let st = Shared::default();
+    let st = Shared::restored();
     {
         let st = st.clone();
         thread::spawn(move || keep_usb_tunnel(&st));
@@ -762,6 +778,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     for mut req in server.incoming_requests() {
         let path = req.url().split('?').next().unwrap_or("/").to_owned();
+        if path.starts_with("/discord/avatar/") && *req.method() == Method::Get {
+            thread::spawn(move || discord::serve_avatar(req, &path));
+            continue;
+        }
         if path.starts_with("/lol/dd/") && *req.method() == Method::Get {
             thread::spawn(move || lol::serve_dd(req, &path)); // icon downloads must not stall /state
             continue;
@@ -788,11 +808,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             _ if foreign =>Response::from_string("forbidden").with_status_code(403),
             (_, "/editor" | "/config" | "/hour12") => editor::handle(&mut req, &path),
             (_, "/mixer" | "/mixer/ui") => mixer::handle(&mut req, &path),
+            (_, "/discord" | "/discord/ui") => discord::handle(&mut req, &path),
             (_, "/radios" | "/radios/ui" | "/radios/bt" | "/radios/wifi") => radios::handle(&mut req, &path),
             (_, "/ghub" | "/ghub/ui") => ghub::handle(&mut req, &path),
             (Method::Get, "/lol" | "/lol/ui") => lol::handle(&path),
             (Method::Get, "/") => Response::from_string(PAGE).with_header(html.clone()),
             (Method::Get, "/i18n.js") => Response::from_string(i18n::script()).with_header(js.clone()),
+            (Method::Get, "/theme.css") => Response::from_string(THEME).with_header(css.clone()),
             (Method::Get, "/fonts/martian-mono.woff2") => Response::from_data(CLOCK_FONT).with_header(woff2.clone()),
             (Method::Get, "/state") => match state_json(&st) {
                 Ok(v) => Response::from_string(v.to_string()).with_header(json_ct.clone()),

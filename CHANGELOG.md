@@ -6,7 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Day-by-day notes, measurements and dead ends are in the [build log](docs/en/build-log.md).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-14
+
+### Added
+
+- **Discord call screen** (`/discord/ui`): people in the call with pictures, who is talking, per-person volume
+  (0-200 %) and mute, and Mic/Deafen/Hang up keys. Pictures go through the PC (`discord-cache/`), since the tablet
+  has no internet.
+- **Back to Discord** pill in the top bar while in a voice channel, next to the redesigned **Back to LoL** pill.
+  A running League match takes priority.
+- `show_load` setting (editor: *CPU and RAM on the tablet*) to hide the CPU/RAM meters.
+
+### Changed
+
+- New look on the tablet and the desktop editor: the clock's sky behind the deck, keys as matte dark slabs with
+  the colour in the icon, and one shared style (`/theme.css`) for the mixer, radios, G HUB, LoL and Discord screens.
+  Measured on the tablet with no slowdown: same press cost, faster page swipes and folders.
+- CPU and RAM are stacked one above the other.
+
+### Fixed
+
+- The Discord call screen kept showing "Discord is not open" after Discord came back.
+- Toggles such as *AI alerts* are saved in `toggles-off.json` and survive restarts.
+- The mixer screen showed no icons (`ICONS` built on `SPK`/`SCR`/`SUN` failed to load).
 
 ## [0.1.0] - 2026-12-13
 
@@ -51,5 +73,6 @@ First public release.
 - Personal files (`deck.json`, `discord.json`, `.env`, `discord-token.json`, `lol-skills.json`) are gitignored.
   See [`SECURITY.md`](SECURITY.md).
 
-[Unreleased]: https://github.com/PabloGonSan8/slabdeck/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/PabloGonSan8/slabdeck/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/PabloGonSan8/slabdeck/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/PabloGonSan8/slabdeck/releases/tag/v0.1.0

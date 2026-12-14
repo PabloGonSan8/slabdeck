@@ -4,53 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Logitech G HUB</title>
-<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. -->
+<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. Shared look in /theme.css. -->
+<link rel="stylesheet" href="/theme.css">
+<script>document.documentElement.className = "sky-" + ((/[?&]sky=(dawn|day|dusk|night)\b/.exec(location.search) || [0, "night"])[1]);</script>
 <style>
-  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
-          --dim: #8C96A3; --acc: #00B8FC; --danger: #FF6B5E;
-          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
-               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column;
-         background: radial-gradient(90% 70% at 0% -10%, rgba(0,184,252,.10) 0%, transparent 60%), var(--bg); }
-  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
-  button:focus-visible, input:focus-visible { box-shadow: 0 0 0 2px var(--acc); outline: none; }
-
-  header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
-  #back { display: flex; align-items: center; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u)); border-radius: calc(2 * var(--u));
-          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); font: 500 calc(2.7 * var(--u)) var(--cond); }
-  #back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
-  #back:active { transform: scale(.96); }
-  h1 { font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 0 2.4vw; letter-spacing: .02em; }
-  #err { margin-left: auto; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); max-width: 50vw; text-align: right; }
-
+  :root { --acc: #00B8FC; --acc-rgb: 0,184,252; }   /* G HUB's own cyan */
+  #err { max-width: 50vw; }
   main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2.4vw calc(3 * var(--u)); }
-  section { border-radius: calc(2.6 * var(--u)); padding: calc(2.2 * var(--u)) 2.4vw calc(2.6 * var(--u)); margin-bottom: calc(2.2 * var(--u));
-            background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); }
-  h2 { font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 calc(1.8 * var(--u)); letter-spacing: .03em; }
-  h2 b { color: var(--ink); font-weight: 500; }
+  section { border-radius: calc(3 * var(--u)); padding: calc(2.2 * var(--u)) 2.4vw calc(2.6 * var(--u)); margin-bottom: calc(2.2 * var(--u));
+            background: linear-gradient(180deg, var(--glass) 0%, var(--glass-low) 100%); border: 1px solid var(--line); }
+  h2 { font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 calc(1.8 * var(--u)); letter-spacing: .01em; }
+  h2 b { color: var(--ink); font-weight: 500; margin-left: calc(.8 * var(--u)); }
   .row { display: flex; flex-wrap: wrap; margin: 0 -.6vw; }
-  .opt { flex: 1 1 0; min-width: 12vw; height: calc(12 * var(--u)); margin: 0 .6vw; border-radius: calc(2 * var(--u)); display: flex; flex-direction: column;
-         align-items: center; justify-content: center; background: rgba(255,255,255,.05); border: 1px solid var(--line);
-         font: 500 calc(4.4 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
-  .opt small { font: calc(2.1 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.3 * var(--u)); }
-  .opt[aria-pressed="true"] { background: rgba(0,184,252,.18); border-color: rgba(0,184,252,.6); color: #8BE0FF; }
-  .opt[aria-pressed="true"] small { color: #8BE0FF; }
+  /* a choice: the big number in the clock's mono, its unit under it; the chosen one is lit */
+  .opt { flex: 1 1 0; min-width: 12vw; height: calc(12 * var(--u)); margin: 0 .6vw; border-radius: calc(2.2 * var(--u)); display: flex; flex-direction: column;
+         align-items: center; justify-content: center; background: rgba(255,255,255,.04); border: 1px solid var(--line);
+         font: 400 calc(4 * var(--u)) var(--mono); letter-spacing: -.04em; }
+  .opt small { font: calc(2.1 * var(--u)) var(--cond); letter-spacing: 0; color: var(--dim); margin-top: calc(.4 * var(--u)); }
+  .opt[aria-pressed="true"] { border-color: rgba(var(--acc-rgb),.55); color: #A8EAFF; background: rgba(var(--acc-rgb),.14); }
+  .opt[aria-pressed="true"] small { color: #A8EAFF; }
   .opt:active { transform: scale(.96); }
-  .opt.small { height: calc(9 * var(--u)); font-size: calc(3.4 * var(--u)); }
+  .opt.small { height: calc(9 * var(--u)); font-size: calc(3.2 * var(--u)); }
 
   .light { display: flex; align-items: center; }
   .light + .light { margin-top: calc(2 * var(--u)); }
   .light .name { font: 500 calc(2.6 * var(--u)) var(--cond); width: 16vw; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .light .pct { font: 500 calc(3.2 * var(--u)) var(--cond); width: 9vw; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
-  .light .opt { flex: none; width: 14vw; min-width: 0; height: calc(8 * var(--u)); font-size: calc(2.6 * var(--u)); margin: 0 0 0 1.6vw; }
+  .light .pct { font: 400 calc(3 * var(--u)) var(--mono); letter-spacing: -.04em; width: 9vw; text-align: right; flex: none; }
+  .light .opt { flex: none; width: 14vw; min-width: 0; height: calc(8 * var(--u)); font: 500 calc(2.6 * var(--u)) var(--cond); letter-spacing: 0; margin: 0 0 0 1.6vw; }
   input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: calc(8 * var(--u)); background: none; margin: 0 1.6vw; }
   input[type=range]::-webkit-slider-runnable-track { height: calc(1.6 * var(--u)); border-radius: calc(.8 * var(--u));
-    background: linear-gradient(90deg, var(--acc) var(--p, 0%), rgba(255,255,255,.08) var(--p, 0%)); }
+    background: linear-gradient(90deg, var(--acc) var(--p, 0%), rgba(3,7,20,.4) var(--p, 0%)); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); margin-top: calc(-1.9 * var(--u));
     border-radius: 50%; background: var(--ink); box-shadow: 0 calc(.4 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.5); }
-  .empty { color: var(--dim); font: calc(2.6 * var(--u)) var(--cond); margin: calc(4 * var(--u)) 0; }
-  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+  .empty { margin: calc(4 * var(--u)) 0; }
   @media (orientation: portrait) {   /* phone: vw columns get too narrow for the light row */
     .light .name { width: 20vw; }
     .light .pct { width: 14vw; }
@@ -100,7 +86,7 @@ function render(st) {
   if (dragging) return;   // a poll must not yank the slider from under the finger
   var h = "", m = st.mouse;
   if (m) {
-    h += '<section aria-label="DPI"><h2>' + t("ghub.sensitivity") + ' · <b>' + esc(m.name) + "</b></h2>" + opts(m.levels, m.active, "DPI", "dpi") + "</section>";
+    h += '<section aria-label="DPI"><h2>' + t("ghub.sensitivity") + '<b>' + esc(m.name) + "</b></h2>" + opts(m.levels, m.active, "DPI", "dpi") + "</section>";
     if (m.rates && m.rates.length) h += '<section aria-label="' + t("ghub.polling_rate") + '"><h2>' + t("ghub.polling_rate") + '</h2>' + opts(m.rates, m.rate, "Hz", "rate") + "</section>";
   }
   if (st.lights.length) {

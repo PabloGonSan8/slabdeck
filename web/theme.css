@@ -1,0 +1,50 @@
+/* Shared look of the companion screens (mixer, radios, G HUB, LoL, Discord), served at /theme.css.
+   The deck (web/index.html) keeps its own copy inline: it is rebuilt on every screen wake and one less request counts there.
+   Target: Chrome 79 WebView on a Mali-T720 tablet. No flex `gap`, no `aspect-ratio`, no `inset`, no backdrop-filter.
+   Everything here is static paint: gradients and shadows are rastered once, nothing animates on its own. */
+
+:root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */
+        --ink: #F4F6FB; --dim: #A9B4CC; --line: rgba(255,255,255,.08);
+        --glass: rgba(5,9,24,.55); --glass-low: rgba(5,9,24,.62);   /* panels: matte dark slabs on the sky (white glass glared) */
+        --acc: #7FB2FF; --acc-rgb: 127,178,255; --acc-ink: #06142A;
+        --ok: #4CD38A; --gold: #E8C26A; --danger: #FF6B5E;
+        --ease: cubic-bezier(.2,.8,.2,1);
+        --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif;
+        --mono: "Martian Mono", "Roboto Mono", monospace; }
+@font-face { font-family: "Martian Mono"; src: url(/fonts/martian-mono.woff2) format("woff2");
+             font-weight: 100 800; font-display: swap; }   /* digits and a few symbols only */
+
+/* the sky of the moment, handed over by the deck as ?sky= (the inline script in each page sets the class) */
+html { background: #050816 linear-gradient(180deg, #050816 0%, #0A1230 58%, #17244C 100%); }
+html.sky-dawn { background-image: linear-gradient(180deg, #090C26 0%, #1D193D 50%, #372749 82%, #4B2E45 100%); }
+html.sky-day  { background-image: linear-gradient(180deg, #061A33 0%, #0B2B52 55%, #123E6C 100%); }
+html.sky-dusk { background-image: linear-gradient(180deg, #070A1F 0%, #1E1636 50%, #36223C 82%, #4A2933 100%); }
+html, body { margin: 0; height: 100%; color: var(--ink); overflow: hidden;
+             font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body { display: flex; flex-direction: column;
+       background: radial-gradient(55% 60% at 84% 0%, rgba(180,195,255,.1), rgba(180,195,255,0) 70%); }   /* moonlight */
+.sky-dawn body { background-image: radial-gradient(70% 70% at 8% 100%, rgba(255,168,128,.16), rgba(255,168,128,0) 70%); }
+.sky-day body  { background-image: radial-gradient(70% 60% at 50% -12%, rgba(255,240,205,.1), rgba(255,240,205,0) 70%); }
+.sky-dusk body { background-image: radial-gradient(70% 70% at 94% 100%, rgba(255,138,98,.17), rgba(255,138,98,0) 70%); }
+
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--acc); }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+
+/* header: back to the deck, the screen's name, and errors on the right */
+header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
+#back { display: flex; align-items: center; flex: none; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u));
+        border-radius: 999px; font: 500 calc(2.7 * var(--u)) var(--cond);
+        background: var(--glass); border: 1px solid var(--line); }
+#back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
+#back:active { transform: scale(.96); }
+h1 { display: flex; align-items: center; min-width: 0; margin: 0 0 0 2.4vw; font: 500 calc(3.2 * var(--u)) var(--cond); color: var(--ink);
+     white-space: nowrap; overflow: hidden; }
+h1 .sub { margin-left: calc(1.2 * var(--u)); color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+#err { margin-left: auto; padding-left: 2vw; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); text-align: right; }
+
+.empty { color: var(--dim); font: calc(2.8 * var(--u)) var(--cond); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */

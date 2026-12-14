@@ -6,82 +6,65 @@
 <title>radios.title</title>
 <!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. Same look as web/mixer.html.
      Layout follows the phone's quick settings: radio tiles on the left, the Bluetooth device sheet on the right. -->
+<link rel="stylesheet" href="/theme.css">
+<script>document.documentElement.className = "sky-" + ((/[?&]sky=(dawn|day|dusk|night)\b/.exec(location.search) || [0, "night"])[1]);</script>
 <style>
-  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
-          --dim: #8C96A3; --acc: #5AA9FF; --acc-ink: #04121F; --danger: #FF6B5E; --ease: cubic-bezier(.2,.8,.2,1);
-          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
-               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column;
-         background: radial-gradient(90% 70% at 0% -10%, rgba(90,169,255,.09) 0%, transparent 60%), var(--bg); }
-  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
-  button:focus-visible { box-shadow: 0 0 0 2px var(--acc); }
-  svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
-  header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
-  #back { display: flex; align-items: center; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u)); border-radius: calc(2 * var(--u));
-          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line);
-          font: 500 calc(2.7 * var(--u)) var(--cond); }
-  #back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
-  #back:active { transform: scale(.96); }
-  h1 { font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 0 2.4vw; letter-spacing: .02em; }
-  #err { margin-left: auto; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); }
-
+  button { text-align: left; }
   main { flex: 1; display: flex; padding: calc(1 * var(--u)) 2.4vw calc(4 * var(--u)); min-height: 0; }
 
-  /* quick-settings tiles: pill, icon bubble, label + state; filled accent when on */
+  /* quick-settings tiles: icon lens, label + state; lit by the accent when on (light, not a flat fill) */
   #tiles { width: 34%; flex: none; display: flex; flex-direction: column; margin-right: 2vw; }
-  .tile { display: flex; align-items: center; height: calc(15 * var(--u)); padding: 0 calc(2.6 * var(--u)); margin-bottom: calc(2 * var(--u)); border-radius: calc(7.5 * var(--u));
-          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line);
-          transition: background-color .2s var(--ease), color .2s var(--ease); }
+  .tile { display: flex; align-items: center; height: calc(15 * var(--u)); padding: 0 calc(2.6 * var(--u)); margin-bottom: calc(2 * var(--u));
+          border-radius: calc(3 * var(--u));
+          background: linear-gradient(180deg, var(--glass) 0%, var(--glass-low) 100%); border: 1px solid var(--line); }
   .tile:active { transform: scale(.98); }
   .tile .ic { width: calc(9.6 * var(--u)); height: calc(9.6 * var(--u)); border-radius: 50%; display: flex; align-items: center; justify-content: center;
-              background: rgba(255,255,255,.08); flex: none; margin-right: calc(2.2 * var(--u)); }
+              background: rgba(255,255,255,.07); color: var(--dim); flex: none; margin-right: calc(2.2 * var(--u)); }
   .tile .ic svg { width: calc(5 * var(--u)); height: calc(5 * var(--u)); }
   .tile .name { display: block; font: 500 calc(3.6 * var(--u)) var(--cond); }
   .tile .st { display: block; font: 500 calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.4 * var(--u)); }
-  .tile.on { background: var(--acc); color: var(--acc-ink); border-color: transparent; }
-  .tile.on .ic { background: rgba(4,18,31,.14); }
-  .tile.on .st { color: rgba(4,18,31,.72); }
+  .tile.on { border-color: rgba(var(--acc-rgb),.5);
+             background: linear-gradient(180deg, rgba(var(--acc-rgb),.14) 0%, rgba(var(--acc-rgb),.08) 100%), var(--glass); }
+  .tile.on .ic { background: var(--acc); color: var(--acc-ink); }
+  .tile.on .st { color: #CFE0FF; }
   .tile.busy { opacity: .7; }
   .tile:disabled { opacity: .35; }
 
   /* device sheet, like the phone's Bluetooth panel */
   #sheet { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: calc(3 * var(--u)); padding: calc(2.6 * var(--u)) calc(2.6 * var(--u)) calc(1 * var(--u));
-           background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); }
+           background: linear-gradient(180deg, var(--glass) 0%, var(--glass-low) 100%); border: 1px solid var(--line); }
   #tabs { display: flex; margin: 0 0 calc(.6 * var(--u)); }
-  .tab { padding: calc(1.2 * var(--u)) calc(2.4 * var(--u)); margin-right: calc(1 * var(--u)); border-radius: calc(4 * var(--u));
+  .tab { padding: calc(1.2 * var(--u)) calc(2.4 * var(--u)); margin-right: calc(1 * var(--u)); border-radius: 999px;
          font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); }
-  .tab.sel { background: rgba(255,255,255,.1); color: var(--ink); }
+  .tab.sel { background: rgba(255,255,255,.14); color: #fff; }
   /* password row for a secured Wi-Fi network Windows has no profile for */
   #pw { display: none; flex-wrap: wrap; align-items: center; padding: calc(1.6 * var(--u)) calc(2 * var(--u)); margin-bottom: calc(1.2 * var(--u));
         border-radius: calc(3 * var(--u)); background: rgba(255,255,255,.05); }
   #pw.show { display: flex; }
   #pw label { width: 100%; font: calc(2.6 * var(--u)) var(--cond); color: var(--dim); margin-bottom: calc(1 * var(--u)); }
   #pw input { flex: 1; min-width: 0; height: calc(8 * var(--u)); padding: 0 calc(2 * var(--u)); margin-right: calc(1.2 * var(--u));
-              border-radius: calc(2 * var(--u)); border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+              border-radius: calc(2 * var(--u)); border: 1px solid var(--line); background: rgba(3,7,20,.5); color: var(--ink);
               font: calc(3 * var(--u)) "Roboto", sans-serif; user-select: text; -webkit-user-select: text; }
   #pw input:focus { outline: none; border-color: var(--acc); }
-  .pill { height: calc(8 * var(--u)); padding: 0 calc(3 * var(--u)); margin-left: calc(1 * var(--u)); border-radius: calc(4 * var(--u));
+  .pill { height: calc(8 * var(--u)); padding: 0 calc(3 * var(--u)); margin-left: calc(1 * var(--u)); border-radius: 999px;
           font: 500 calc(2.8 * var(--u)) var(--cond); background: rgba(255,255,255,.08); }
   .pill.go { background: var(--acc); color: var(--acc-ink); }
   #sheet .sub { font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 calc(2 * var(--u)) calc(1 * var(--u)); }
   #list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .dev { display: flex; align-items: center; width: 100%; min-height: calc(11 * var(--u)); padding: calc(1.4 * var(--u)) calc(2.4 * var(--u)); margin-bottom: calc(1.2 * var(--u));
-         border-radius: calc(5.5 * var(--u)); background: rgba(255,255,255,.05); transition: background-color .2s var(--ease), color .2s var(--ease); }
+         border-radius: calc(2.4 * var(--u)); background: rgba(255,255,255,.05); border: 1px solid transparent; }
   .dev:active { transform: scale(.985); }
   .dev svg { width: calc(4.4 * var(--u)); height: calc(4.4 * var(--u)); flex: none; margin-right: calc(2.4 * var(--u)); color: var(--dim); }
   .dev .t { min-width: 0; }
   .dev .n { display: block; font: 500 calc(3 * var(--u)) var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dev .s { display: block; font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(.3 * var(--u)); }
-  .dev.conn { background: var(--acc); color: var(--acc-ink); }
-  .dev.conn svg, .dev.conn .s { color: rgba(4,18,31,.72); }
+  .dev.conn { background: rgba(var(--acc-rgb),.12); border-color: rgba(var(--acc-rgb),.38); }
+  .dev.conn svg { color: var(--acc); }
+  .dev.conn .s { color: #CFE0FF; }
   .dev.wait .s { color: var(--acc); }
   .dev.fail .s { color: var(--danger); }
   .dev:disabled { opacity: .55; }
-  .empty { font: calc(2.8 * var(--u)) var(--cond); color: var(--dim); padding: calc(4 * var(--u)) calc(1 * var(--u)); }
-  @media (prefers-reduced-motion: reduce) { .tile, .dev { transition: none; } }
-  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+  .empty { padding: calc(4 * var(--u)) calc(1 * var(--u)); }
   @media (orientation: portrait) {   /* phone: tiles in a row on top, the device list below */
     main { flex-direction: column; }
     #tiles { width: auto; flex-direction: row; margin: 0 0 calc(1 * var(--u)); }

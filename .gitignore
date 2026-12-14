@@ -16,6 +16,9 @@ deck.json.tmp
 # Discord app credentials and token (personal)
 discord.json
 discord-token.json
+# switches turned off from the tablet (AI alerts, lock sync)
+toggles-off.json
+discord-cache/
 
 # local secrets
 .env

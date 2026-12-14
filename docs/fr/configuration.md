@@ -37,6 +37,7 @@ redémarrage ni réinstallation.
 | `lang` | non | Langue de l'interface : `"es"`, `"en"`, ou `"auto"`/absent pour suivre la langue d'affichage de Windows. |
 | `location` | non | Nom de ville + latitude/longitude pour la météo de l'horloge (`name`, `lat`, `lon`). |
 | `hour12` | non | Format de l'heure de l'horloge : `true` = 12 heures (6:30 PM), `false` = 24 heures (18:30), absent = celui de la langue. Se règle avec l'interrupteur 24H/12H de l'horloge ou dans l'éditeur. |
+| `show_load` | non | `false` masque CPU et RAM dans la barre du haut. Absent = affichés. Aussi dans l'éditeur. |
 | `focus_close` | non | Exécutables fermés au début d'une session de concentration, p. ex. `Discord.exe`. |
 | `pages` | oui | Tableau de pages. Au moins une. |
 | `page.name` | oui | Libellé dans la barre d'onglets. |
@@ -158,6 +159,9 @@ envoie une notification plein écran (« Concentration terminée. Faites une pau
 |---|---|---|
 | `ai_alerts` | activé | Désactivé = ignore les alertes envoyées avec `POST /notify?from=ai` ; les alertes normales arrivent toujours. |
 | `lock_sync` | activé | Désactivé = la tablette ne suit plus l'état verrouillage/veille/déverrouillage du PC. |
+
+Les interrupteurs désactivés sont enregistrés dans `toggles-off.json` (dans `.gitignore`) et le restent après un
+redémarrage du serveur ou du PC. Avant, ils ne vivaient qu'en mémoire et se réactivaient.
 
 Un bouton avec un interrupteur dans son `do` reçoit une LED et un aspect activé/désactivé. L'éditeur et le serveur
 rejettent les interrupteurs inconnus.

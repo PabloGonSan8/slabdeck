@@ -59,6 +59,9 @@ The top bar shows CPU and RAM usage sampled every 2 seconds (`GetSystemTimes`, `
 through `DEVPKEY_Bluetooth_Battery` (Classic) or the GATT Battery service (Low Energy). Red at 20 % or less.
 Nothing is shown when no device reports a battery.
 
+CPU and RAM are stacked one above the other. To remove them: in the editor, *General settings › CPU and RAM on the
+tablet › Hide* (saves `"show_load": false` in `deck.json`).
+
 ## Focus mode
 
 A key with `{"focus": 25}`:
@@ -151,6 +154,23 @@ Discord only lets the app's own developer control voice (plus up to 50 testers),
 
 Limitations: Discord undoes RPC voice changes when the connection closes, so the deck keeps one open. If the deck
 stops, Discord restores your previous mute/deafen state. Only the app owner and its testers can use the keys.
+
+### Call screen
+
+While you are in a voice channel, the top bar shows a **Back to Discord** pill. It opens `/discord/ui`, a screen of its
+own on the tablet:
+
+- everyone in the call with their picture, name and “You” on yours; whoever talks lights up with a green ring
+  (Discord's `SPEAKING_START`/`SPEAKING_STOP` events) and a red icon marks who muted or deafened themselves;
+- per-person volume from 0 to 200 % (100 % = Discord's default) and a button to mute just that person. As in
+  Discord, this only changes what you hear;
+- big **Mic**, **Deafen** and **Hang up** keys with their live state.
+
+After hanging up it goes back to the deck by itself in about 3 seconds. The tablet has no internet, so the PC
+downloads the pictures (`/discord/avatar/…`) and keeps them in `discord-cache/` (gitignored; delete it to empty it).
+
+Performance: the screen asks the PC every 0.8 s only while it is open and has no animations; the green ring
+switches instantly. If a League match is running at the same time, only the **Back to LoL** pill shows.
 
 ## League of Legends
 

@@ -100,6 +100,9 @@ No todo cabe en una rejilla 4×3, así que algunas teclas abren pantallas dedica
     <td align="center"><img src="../../docs/assets/deck-ghub.png" alt="DPI, frecuencia de sondeo e iluminación de Logitech G HUB" width="420"><br><sub><b>G HUB</b> — DPI, frecuencia de sondeo e iluminación de un ratón Logitech.</sub></td>
     <td align="center"><img src="../../docs/assets/deck-lol.png" alt="Pantalla de League of Legends" width="420"><br><sub><b>League of Legends</b> — build importada (iTero, Blitz, Mobalytics, U.GG…) o tu oro, habilidades, objetivos y enemigos.<br><i>Datos de una partida de ejemplo.</i></sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="../../docs/assets/deck-discord.png" alt="Pantalla de llamada de Discord con participantes, volumen por persona y controles" width="420"><br><sub><b>Llamada de Discord</b> — quién está y quién habla, volumen y silencio por persona, y micro, ensordecer y colgar.<br><i>Datos de llamada de ejemplo.</i></sub></td>
+  </tr>
 </table>
 
 ### Editor

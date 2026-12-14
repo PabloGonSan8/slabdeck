@@ -449,7 +449,48 @@ continuent de fonctionner.
   `deck-clock-sky.png` : aube, midi et crépuscule du même jour, prises sur la tablette en changeant l'heure de la page
   et en lui donnant les données Open-Meteo de Madrid pour ces heures.
 
+## 2026-12-14 — Écran d'appel Discord et réglages qui durent
+
+- Pastilles dans la barre du haut : **Retour à LoL** (existait déjà) et **Retour à Discord** pendant un appel vocal.
+  Même design : cercle de couleur avec icône, texte et chevron. Avec une partie et un appel en même temps, LoL
+  l'emporte : Discord a déjà sa propre touche. `/state` contient `call`.
+- Écran d'appel `web/discord.html` (`/discord/ui`), servi par `discord::handle` : participants avec photo, qui parle,
+  volume et coupure par personne (`SET_USER_VOICE_SETTINGS`) et touches Micro/Sourdine/Raccrocher. Les données
+  viennent du même `GET_SELECTED_VOICE_CHANNEL`, déjà interrogé toutes les 700 ms ; le deck s'abonne à
+  `SPEAKING_START`/`STOP` au changement de salon et lit les événements pendant ces mêmes appels, sans thread en plus.
+- La tablette n'a pas internet (`ping` → *Network is unreachable*) : les photos passent par le PC avec `curl.exe`
+  (`/discord/avatar/<id>/<hash>.png`, chiffres et hash alphanumérique seulement) et sont gardées dans `discord-cache/`.
+- Corrigé : les écrans du mélangeur et de Discord lisaient `ICONS` du deck avec `new Function`, mais certaines icônes
+  utilisent `SPK`, `SCR` ou `SUN` → `ReferenceError` et aucune icône. L'expression inclut maintenant ces variables,
+  comme l'éditeur.
+- CPU et RAM l'un au-dessus de l'autre, option `show_load` pour les masquer.
+- Corrigé : les interrupteurs (`ai_alerts`, `lock_sync`) ne vivaient qu'en mémoire et se réactivaient au
+  redémarrage. Ils sont maintenant enregistrés dans `toggles-off.json`.
+- Vérifié sur la tablette via DevTools (`adb forward` vers le socket du WebView) : pastilles, CPU/RAM empilés et
+  l'écran d'appel avec un vrai appel.
+
+## 2026-12-14 — Nouveau look : plaques mates sur le ciel, sans perte de performance
+
+- Le panneau reprend le ciel de l'horloge : `#dsky` (nuit, aube, jour, crépuscule et la météo) derrière les touches,
+  avec des étoiles par nuit claire. Les écrans mixeur, radios, G HUB, LoL et Discord partagent `web/theme.css`
+  (servi sur `/theme.css`) et reçoivent la phase du ciel via `?sky=`.
+- Première version : touches en verre clair éclairées de leur couleur. Sur la tablette, c'était laiteux et trop
+  lumineux, d'où des **plaques sombres opaques** : la couleur vit dans l'icône et ne s'allume qu'à l'appui ou quand
+  la touche est active. Pareil sur les autres écrans : plus de lueurs radiales, de halos ni de reflets blancs ; onglets
+  et barres du mixeur plus sobres ; Raccrocher n'est plus un bloc rouge plein.
+- Mesuré sur la tablette (`dumpsys gfxinfo`, scènes pilotées par DevTools). Une plaque translucide coûtait 3 à 5 ms
+  de plus par image à l'appui (p50 23 → 18 ms) ; opaque, on revient au coût d'avant. A/B dans la même session,
+  ancien look contre nouveau : appui p50 21-23 ms pour les deux ; panneau↔horloge p50 16-17 contre 17-18 ms avec
+  moins d'images lentes ; changement de page p90 25-27 ms (avant 36-40) et ouverture de dossier p90 25-28 ms (avant
+  28-32).
+- L'éditeur de bureau reçoit le même ciel et les mêmes plaques, sans titres en majuscules.
+- Captures du README refaites sur la tablette. Le mixeur, LoL et l'appel Discord utilisent des données d'exemple
+  injectées par DevTools ; la ville affichée est Madrid.
+
 ## En attente
+- [ ] Tester l'écran d'appel avec plus de monde : anneau de parole, volume et coupure par personne.
+- [ ] Tester Micro/Sourdine/Raccrocher depuis l'écran d'appel.
+- [ ] Vérifier que *Alertes IA* reste désactivé après `scripts\restart.ps1`.
 - [ ] Tester l'écran G HUB depuis la tablette : toucher un DPI et voir la souris changer vraiment.
 - [ ] Tester l'écran LoL dans une vraie partie : noms d'événements, apprentissage de l'ordre et ouverture auto.
 - [ ] Tester les interrupteurs Bluetooth et Wi-Fi sur la tablette (la lecture marche déjà). Attention : couper le Wi-Fi coupe le réseau du PC.

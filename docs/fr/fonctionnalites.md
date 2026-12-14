@@ -59,6 +59,9 @@ en rouge à partir de 85 %. À côté de l'heure, une pastille par appareil Blue
 chaque minute via `DEVPKEY_Bluetooth_Battery` (Classic) ou le service GATT Battery (Low Energy). Rouge à 20 % ou moins.
 Rien ne s'affiche si aucun appareil n'annonce de batterie.
 
+CPU et RAM s'affichent l'un au-dessus de l'autre. Pour les retirer : dans l'éditeur, *Réglages généraux › CPU et RAM
+sur la tablette › Masquer* (enregistre `"show_load": false` dans `deck.json`).
+
 ## Mode concentration
 
 Une touche avec `{"focus": 25}` :
@@ -153,6 +156,24 @@ enregistre une app gratuite :
 Limites : Discord annule les changements vocaux RPC quand la connexion se ferme, donc le panneau en garde une ouverte. Si le
 panneau s'arrête, Discord restaure votre état sourdine précédent. Seuls le propriétaire de l'app et ses testeurs peuvent
 utiliser les touches.
+
+### Écran d'appel
+
+Pendant que vous êtes dans un salon vocal, la barre du haut affiche la pastille **Retour à Discord**. Elle ouvre
+`/discord/ui`, un écran à part sur la tablette :
+
+- chaque personne de l'appel avec sa photo, son nom et « Vous » pour vous ; qui parle s'allume d'un anneau vert
+  (événements `SPEAKING_START`/`SPEAKING_STOP` de Discord) et une icône rouge signale qui s'est coupé le micro ou le son ;
+- volume par personne de 0 à 200 % (100 % = la valeur par défaut de Discord) et un bouton pour couper seulement
+  cette personne. Comme dans Discord, cela ne change que ce que vous entendez ;
+- grandes touches **Micro**, **Sourdine** et **Raccrocher** avec leur état en direct.
+
+Après avoir raccroché, la tablette revient seule au deck en 3 secondes environ. La tablette n'a pas internet : le PC
+télécharge les photos (`/discord/avatar/…`) et les garde dans `discord-cache/` (dans `.gitignore` ; supprimez-le
+pour le vider).
+
+Performances : l'écran interroge le PC toutes les 0,8 s seulement quand il est ouvert et n'a pas d'animation ;
+l'anneau vert change d'un coup. Si une partie de LoL tourne en même temps, seule la pastille **Retour à LoL** s'affiche.
 
 ## League of Legends
 

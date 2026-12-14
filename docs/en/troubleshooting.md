@@ -24,6 +24,7 @@ If `/state` returns JSON and the tablet still shows “Waiting for the PC…”,
 | Keys do nothing | server stopped, config invalid, or error toast | check the tablet toast, `/state`, server console |
 | Weather is empty | the PC cannot reach Open-Meteo, or `deck.json` has no `location` | check the PC's connection and `location` |
 | `slabdeck.exe` exits immediately | port 8765 already in use | another deck instance; close it or check `netstat` |
+| The tablet disconnects when a terminal is closed | `slabdeck.exe` was started from that terminal and died with it | run `scripts\restart.ps1`: it starts the deck detached, like autostart |
 | Double-clicking `slabdeck.exe` opens the editor | a deck is already running | that is intentional: the editor is the second instance |
 | Editor does not open | no WebView2 runtime and no Chromium browser | install the WebView2 Runtime (free, Microsoft) or open `http://127.0.0.1:8765/editor` |
 | Discord says “not authorized” | missing/incorrect `discord.json` | register the app and restart with Discord open |

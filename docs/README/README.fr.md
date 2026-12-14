@@ -100,6 +100,9 @@ Tout ne tient pas dans une grille 4×3, donc certaines touches ouvrent des écra
     <td align="center"><img src="../../docs/assets/deck-ghub.png" alt="DPI, taux d'interrogation et éclairage Logitech G HUB" width="420"><br><sub><b>G HUB</b> — DPI, taux d'interrogation et éclairage d'une souris Logitech.</sub></td>
     <td align="center"><img src="../../docs/assets/deck-lol.png" alt="Écran compagnon League of Legends" width="420"><br><sub><b>League of Legends</b> — build importé (iTero, Blitz, Mobalytics, U.GG…) ou votre or, ordre des compétences, objectifs et ennemis.<br><i>Données de partie d'exemple.</i></sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="../../docs/assets/deck-discord.png" alt="Écran d'appel Discord avec participants, volume par personne et commandes d'appel" width="420"><br><sub><b>Appel Discord</b> — qui est dans l'appel et qui parle, volume et sourdine par personne, plus micro, casque coupé et raccrocher.<br><i>Données d'exemple.</i></sub></td>
+  </tr>
 </table>
 
 ### Éditeur

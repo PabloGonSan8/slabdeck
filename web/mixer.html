@@ -4,58 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>mixer.title</title>
-<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. -->
+<!-- Tablet screen (WebView 79): no ?. / ??, no flex gap, no aspect-ratio. Shared look in /theme.css. -->
+<link rel="stylesheet" href="/theme.css">
+<script>document.documentElement.className = "sky-" + ((/[?&]sky=(dawn|day|dusk|night)\b/.exec(location.search) || [0, "night"])[1]);</script>
 <style>
-  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
-          --dim: #8C96A3; --acc: #5AA9FF; --danger: #FF6B5E; --ease: cubic-bezier(.2,.8,.2,1);
-          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
-               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column;
-         background: radial-gradient(90% 70% at 0% -10%, rgba(90,169,255,.09) 0%, transparent 60%), var(--bg); }
-  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
-  button:focus-visible { box-shadow: 0 0 0 2px var(--acc); }
-
-  header { display: flex; align-items: center; height: calc(11 * var(--u)); padding: 0 2.4vw; flex: none; }
-  #back { display: flex; align-items: center; height: calc(7.4 * var(--u)); padding: 0 calc(2.6 * var(--u)) 0 calc(1.8 * var(--u)); border-radius: calc(2 * var(--u));
-          background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line);
-          font: 500 calc(2.7 * var(--u)) var(--cond); }
-  #back svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); margin-right: calc(1 * var(--u)); }
-  #back:active { transform: scale(.96); }
-  h1 { font: 500 calc(3 * var(--u)) var(--cond); color: var(--dim); margin: 0 0 0 2.4vw; letter-spacing: .02em; }
-  #err { margin-left: auto; font: calc(2.3 * var(--u)) var(--cond); color: var(--danger); }
-
   #strips { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 1.6vw calc(3 * var(--u)); min-height: 0;
             scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
   /* strips share the width; only below 84px each does the row scroll */
-  .strip { flex: 1 1 0; max-width: 16vw; min-width: 84px; margin: 0 .8vw; display: flex; flex-direction: column; align-items: center;
-           border-radius: calc(2.6 * var(--u)); padding: calc(2 * var(--u)) 0 calc(1.8 * var(--u)); background: linear-gradient(var(--cap), var(--cap-low));
-           border: 1px solid var(--line); scroll-snap-align: start; }
-  .strip.master { margin-right: 2.4vw; box-shadow: 0 0 0 1px rgba(90,169,255,.25); }
+  .strip { --c: 127,178,255; flex: 1 1 0; max-width: 16vw; min-width: 84px; margin: 0 .8vw; display: flex; flex-direction: column; align-items: center;
+           border-radius: calc(3 * var(--u)); padding: calc(2 * var(--u)) 0 calc(1.8 * var(--u)); scroll-snap-align: start;
+           background: linear-gradient(180deg, var(--glass) 0%, var(--glass-low) 100%);
+           border: 1px solid var(--line); }
+  .strip.master { margin-right: 2.4vw; border-color: rgba(var(--c),.4); }
   .icon { width: calc(6.4 * var(--u)); height: calc(6.4 * var(--u)); border-radius: calc(1.8 * var(--u)); display: flex; align-items: center; justify-content: center;
-          background: rgba(255,255,255,.05); color: var(--c); font: 600 calc(3.2 * var(--u)) var(--cond); flex: none; }
-  .icon svg { width: calc(4 * var(--u)); height: calc(4 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+          background: rgba(var(--c),.14);
+          color: rgb(var(--c)); font: 600 calc(3.2 * var(--u)) var(--cond); flex: none; }
+  .icon svg { width: calc(4 * var(--u)); height: calc(4 * var(--u)); }
   .name { font: 500 calc(2.4 * var(--u)) var(--cond); margin-top: calc(1.2 * var(--u)); max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pct { font: 500 calc(3.4 * var(--u)) var(--cond); margin-top: calc(.6 * var(--u)); font-variant-numeric: tabular-nums; }
+  .pct { font: 400 calc(3.2 * var(--u)) var(--mono); letter-spacing: -.04em; margin-top: calc(.6 * var(--u)); }
 
-  /* fader: whole column is the touch target, the bar is the visual */
+  /* fader: whole column is the touch target, the bar is the visual. The fill is a full-height bar slid down with
+     transform (not resized): dragging no longer re-lays out the strip on every move. */
   .fader { flex: 1; width: 100%; min-height: 0; display: flex; justify-content: center; padding: calc(1.8 * var(--u)) 0; touch-action: none; }
-  .track { position: relative; width: calc(5.2 * var(--u)); height: 100%; border-radius: calc(2.6 * var(--u)); background: rgba(255,255,255,.06); overflow: hidden; }
-  .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); opacity: .9; border-radius: calc(2.6 * var(--u));
-          transition: height .18s var(--ease); }
+  .track { position: relative; width: calc(5.2 * var(--u)); height: 100%; border-radius: calc(2.6 * var(--u)); overflow: hidden;
+           background: rgba(255,255,255,.06); }
+  .fill { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: calc(2.6 * var(--u));
+          background: rgba(var(--c),.55); box-shadow: inset 0 calc(.5 * var(--u)) 0 rgba(var(--c),.9);
+          transition: transform .18s var(--ease); }
   .dragging .fill { transition: none; }
-  .fill::after { content: ""; position: absolute; left: 22%; right: 22%; top: calc(1.1 * var(--u)); height: calc(.5 * var(--u)); border-radius: calc(.3 * var(--u)); background: rgba(0,0,0,.35); }
-  .muted .fill { background: var(--dim); opacity: .35; }
+  .fill::after { content: ""; position: absolute; left: 22%; right: 22%; top: calc(1.1 * var(--u)); height: calc(.5 * var(--u)); border-radius: calc(.3 * var(--u)); background: rgba(0,0,0,.3); }
+  .muted .fill { background: rgba(169,180,204,.3); }
   .muted .pct { color: var(--dim); }
 
-  .mute { width: 80%; height: calc(6.4 * var(--u)); border-radius: calc(1.8 * var(--u)); display: flex; align-items: center; justify-content: center;
-          background: rgba(255,255,255,.05); border: 1px solid var(--line); flex: none; }
-  .mute svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mute { width: 80%; height: calc(6.4 * var(--u)); border-radius: 999px; display: flex; align-items: center; justify-content: center;
+          background: rgba(255,255,255,.06); border: 1px solid var(--line); flex: none; }
+  .mute svg { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); }
   .muted .mute { background: rgba(255,107,94,.16); border-color: rgba(255,107,94,.45); color: var(--danger); }
   .mute:active { transform: scale(.95); }
-  .empty { align-self: center; margin-left: 2vw; color: var(--dim); font: calc(2.6 * var(--u)) var(--cond); max-width: 40vw; }
-  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
-  @media (orientation: portrait) { :root { --u: 1.45vmin; } }   /* phone: 1vmin is ~4 px there, too small to read */
+  .empty { align-self: center; margin-left: 2vw; max-width: 40vw; }
 </style>
 </head>
 <body>
@@ -84,7 +70,15 @@ function $(id) { return document.getElementById(id); }
 function home() { location.replace("/"); }
 function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
 function svg(body) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + "</svg>"; }
-function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return "hsl(" + h + ",70%,68%)"; }
+// Each app's light, as r,g,b: its own colour when we know it, else a steady pick from the deck's palette.
+var BRAND = { "discord.exe": "88,101,242", "spotify.exe": "30,215,96", "chrome.exe": "76,139,245", "brave.exe": "251,84,43",
+              "firefox.exe": "255,113,57", "msedge.exe": "47,155,232", "vlc.exe": "255,136,0", system: "201,209,220" };
+var PALETTE = ["90,169,255", "79,209,197", "176,140,255", "255,197,61", "255,138,101", "143,211,255", "76,195,138"];
+function tint(id) {
+  if (BRAND[id]) return BRAND[id];
+  var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+  return PALETTE[h % PALETTE.length];
+}
 function key(id) { return id === null ? "__master" : id; }
 
 function post(id, body) {
@@ -97,11 +91,9 @@ function post(id, body) {
 function makeStrip(id, name, isMaster) {
   var el = document.createElement("div");
   el.className = "strip" + (isMaster ? " master" : "");
-  var color = isMaster ? "#5AA9FF" : hue(id);
-  el.style.setProperty("--c", color);
+  el.style.setProperty("--c", isMaster ? "127,178,255" : tint(id));
   var iconName = isMaster ? null : APP_ICON[id];
   var icon = isMaster ? svg(SPEAKER) : iconName && ICONS[iconName] ? svg(ICONS[iconName]) : (name.charAt(0) || "?").toUpperCase();
-  if (iconName === "discord") el.style.setProperty("--c", "#5865F2");
   el.innerHTML = '<div class="icon">' + icon + '</div><div class="name"></div><div class="pct"></div>' +
     '<div class="fader" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"><div class="track"><div class="fill"></div></div></div>' +
     '<button class="mute"></button>';
@@ -147,7 +139,7 @@ function makeStrip(id, name, isMaster) {
 function draw(s) {
   var d = s.data, el = s.el;
   el.classList.toggle("muted", d.mute);
-  el.querySelector(".fill").style.height = d.vol + "%";
+  el.querySelector(".fill").style.transform = "translateY(" + (100 - d.vol) + "%)";
   el.querySelector(".pct").textContent = d.mute ? t("mixer.muted") : d.vol + "%";
   var f = el.querySelector(".fader");
   f.setAttribute("aria-valuenow", d.vol);
@@ -191,8 +183,8 @@ $("back").addEventListener("click", function () { buzz(); home(); });
 document.addEventListener("pointerdown", function () { lastTouch = Date.now(); }, true);
 // same icon set as the deck, read from its page so the two never drift apart
 fetch("/").then(function (r) { return r.text(); }).then(function (t) {
-  var m = t.match(/var ICONS = (\{[\s\S]*?\n\});/);
-  try { if (m) ICONS = new Function("return " + m[1])(); } catch (e) { /* letters instead of icons */ }
+  var m = t.match(/(var SPK[\s\S]*?)var ICONS = (\{[\s\S]*?\n\});/);   // ICONS builds on SPK, SCR, SUN
+  try { if (m) ICONS = new Function(m[1] + "return " + m[2])(); } catch (e) { /* letters instead of icons */ }
 }).catch(function () {}).then(function () { poll(); setInterval(poll, POLL_MS); });
 </script>
 </body>

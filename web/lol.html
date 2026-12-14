@@ -6,46 +6,39 @@
 <title>League of Legends</title>
 <!-- Tablet screen (WebView 79, weak GPU): no ?. / ??, no flex gap, no animations; sections are only rebuilt when
      their content changes, countdowns update text in place. Data: GET /lol (src/lol.rs), icons via /lol/dd/. -->
+<link rel="stylesheet" href="/theme.css">
+<script>document.documentElement.className = "sky-" + ((/[?&]sky=(dawn|day|dusk|night)\b/.exec(location.search) || [0, "night"])[1]);</script>
 <style>
-  :root { --u: 1vmin;   /* every size; portrait (phones) bumps it so text stays readable */ --bg: #07090C; --cap: #1D242E; --cap-low: #161C24; --line: rgba(255,255,255,.07); --ink: #F1F4F8;
-          --dim: #8C96A3; --acc: #5AA9FF; --gold: #E8C26A; --ok: #4CD38A; --danger: #FF6B5E;
-          --cond: "sans-serif-condensed", "Roboto Condensed", "Roboto", sans-serif; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
-               font-family: "Roboto", sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column;
-         background: radial-gradient(80% 60% at 100% -10%, rgba(232,194,106,.08) 0%, transparent 60%), var(--bg); }
-  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
-  button:focus-visible { box-shadow: 0 0 0 2px var(--acc); }
+  :root { --acc: #5AA9FF; }
   img { display: block; }
-  .card { background: linear-gradient(var(--cap), var(--cap-low)); border: 1px solid var(--line); border-radius: calc(2 * var(--u)); }
-  h2 { font: 500 calc(2.2 * var(--u)) var(--cond); color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 calc(1 * var(--u)); }
+  .card { background: linear-gradient(180deg, var(--glass) 0%, var(--glass-low) 100%); border: 1px solid var(--line); border-radius: calc(2.4 * var(--u)); }
+  h2 { font: 500 calc(2.4 * var(--u)) var(--cond); color: var(--dim); letter-spacing: .01em; margin: 0 0 calc(1 * var(--u)); }
 
-  header { display: flex; align-items: center; height: calc(10 * var(--u)); padding: 0 1.6vw; flex: none; }
-  #back { display: flex; align-items: center; height: calc(7 * var(--u)); padding: 0 calc(2.4 * var(--u)) 0 calc(1.6 * var(--u)); font: 500 calc(2.6 * var(--u)) var(--cond); }
+  header { height: calc(10 * var(--u)); padding: 0 1.6vw; }
+  #back { height: calc(7 * var(--u)); padding: 0 calc(2.4 * var(--u)) 0 calc(1.6 * var(--u)); font-size: calc(2.6 * var(--u)); }
   #back svg { width: calc(3.2 * var(--u)); height: calc(3.2 * var(--u)); margin-right: calc(.8 * var(--u)); }
-  #back:active { transform: scale(.96); }
   #me { display: flex; align-items: center; margin-left: 1.6vw; min-width: 0; }
   #me img { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border-radius: calc(1.4 * var(--u)); margin-right: 1.2vw; }
   #me b { font: 500 calc(3.4 * var(--u)) var(--cond); white-space: nowrap; }
   #me span { font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); margin-left: 1vw; white-space: nowrap; }
   .stat { margin-left: 2vw; font: 500 calc(3 * var(--u)) var(--cond); white-space: nowrap; }
-  .stat small { font-size: calc(2 * var(--u)); color: var(--dim); margin-right: .5vw; text-transform: uppercase; letter-spacing: .06em; }
+  .stat small { font-size: calc(2.1 * var(--u)); color: var(--dim); margin-right: .5vw; }
   #gold { color: var(--gold); }
-  #clock { margin-left: auto; font: 500 calc(3.6 * var(--u)) var(--cond); font-variant-numeric: tabular-nums; }
+  #clock { margin-left: auto; font: 400 calc(3.4 * var(--u)) var(--mono); letter-spacing: -.04em; }
 
   main { flex: 1; display: flex; padding: 0 1.2vw calc(1.6 * var(--u)); min-height: 0; }
-  #left { flex: 1.25; display: flex; flex-direction: column; min-width: 0; margin-right: 1.2vw; }
-  #right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #left { flex: 1; display: flex; flex-direction: column; min-width: 0; margin-right: 1.2vw; }
+  #right { flex: 1.4; display: flex; flex-direction: column; min-width: 0; }
   section { padding: calc(1.6 * var(--u)) 1.4vw; margin-bottom: calc(1.4 * var(--u)); }
   section:last-child { margin-bottom: 0; }
 
   /* build */
   .row { display: flex; align-items: center; margin-bottom: calc(1 * var(--u)); }
   .row:last-child { margin-bottom: 0; }
-  .row label { width: 9vw; flex: none; font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
+  .row label { width: 7vw; flex: none; font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
   .it { position: relative; margin-right: .8vw; border-radius: calc(1 * var(--u)); border: 2px solid transparent; }
-  .it img { width: calc(5.4 * var(--u)); height: calc(5.4 * var(--u)); border-radius: calc(.8 * var(--u)); }
-  .core .it img { width: calc(8.6 * var(--u)); height: calc(8.6 * var(--u)); border-radius: calc(1.2 * var(--u)); }
+  .it img { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); border-radius: calc(.8 * var(--u)); }
+  .core .it img { width: calc(6.2 * var(--u)); height: calc(6.2 * var(--u)); border-radius: calc(1.2 * var(--u)); }
   .it.have img { opacity: .35; }
   .it.have::after { content: "✓"; position: absolute; right: calc(-.6 * var(--u)); bottom: calc(-.6 * var(--u)); width: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 50%;
                     background: var(--ok); color: #07090C; font: 700 calc(2 * var(--u))/calc(3 * var(--u)) sans-serif; text-align: center; }
@@ -59,21 +52,22 @@
   .row .behind { color: var(--ok); }
 
   /* skills */
-  #skills { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #buildcard { flex: 1; min-height: 0; }
+  #skills { flex: none; }
   .abil { display: flex; }
-  .ab { flex: 1; display: flex; flex-direction: column; align-items: center; padding: calc(1.2 * var(--u)) 0; margin-right: .8vw; border-radius: calc(1.6 * var(--u));
+  .ab { flex: 1; display: flex; flex-direction: column; align-items: center; padding: calc(.8 * var(--u)) 0; margin-right: .8vw; border-radius: calc(1.4 * var(--u));
         border: 2px solid transparent; }
   .ab:last-child { margin-right: 0; }
-  .ab img { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: calc(1.4 * var(--u)); }
-  .ab b { font: 700 calc(2.6 * var(--u)) var(--cond); margin-top: calc(.6 * var(--u)); }
-  .pips { display: flex; margin-top: calc(.6 * var(--u)); }
-  .pip { width: calc(1.6 * var(--u)); height: calc(1.6 * var(--u)); border-radius: 50%; margin: 0 calc(.25 * var(--u)); background: rgba(255,255,255,.12); }
+  .ab img { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); border-radius: calc(1.1 * var(--u)); }
+  .ab b { font: 700 calc(2.2 * var(--u)) var(--cond); margin-top: calc(.4 * var(--u)); }
+  .pips { display: flex; margin-top: calc(.4 * var(--u)); }
+  .pip { width: calc(1.2 * var(--u)); height: calc(1.2 * var(--u)); border-radius: 50%; margin: 0 calc(.2 * var(--u)); background: rgba(255,255,255,.12); }
   .pip.on { background: var(--acc); }
   .ab.up { border-color: var(--gold); background: rgba(232,194,106,.1); }
   .ab.up b { color: var(--gold); }
-  #levelup { font: 700 calc(4.4 * var(--u)) var(--cond); color: var(--gold); text-align: center; margin: calc(1 * var(--u)) 0 0; min-height: calc(5 * var(--u)); }
+  #levelup { font: 700 calc(2.4 * var(--u)) var(--cond); color: var(--gold); text-align: center; margin: calc(.4 * var(--u)) 0 0; min-height: calc(2.8 * var(--u)); }
   .order { display: flex; margin-top: auto; padding-top: calc(1 * var(--u)); }
-  .o { flex: 1; text-align: center; font: 500 calc(2.2 * var(--u))/calc(4 * var(--u)) var(--cond); border-radius: calc(.8 * var(--u)); margin-right: .3vw; background: rgba(255,255,255,.05); color: var(--dim); }
+  .o { flex: 1; text-align: center; font: 500 calc(1.9 * var(--u))/calc(3 * var(--u)) var(--cond); border-radius: calc(.8 * var(--u)); margin-right: .3vw; background: rgba(255,255,255,.05); color: var(--dim); }
   .o:last-child { margin-right: 0; }
   .o.done { background: none; color: rgba(140,150,163,.45); }
   .o.now { background: var(--gold); color: #07090C; font-weight: 700; }
@@ -89,29 +83,35 @@
 
   /* enemies */
   #enemies { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  #elist { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-  .en { display: flex; align-items: center; }
+  #enemies h2 span { float: right; font-size: calc(2.4 * var(--u)); color: var(--gold); }
+  #elist { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+  /* one enemy: [portrait] [name · KDA / items] [gold verdict / CS] — everything shrinks to the column, nothing overflows */
+  .en { display: flex; align-items: center; padding: calc(.9 * var(--u)) 1vw; border-radius: calc(1.2 * var(--u)); background: rgba(255,255,255,.035);
+        border-left: 3px solid transparent; }
+  .en.rv { border-left-color: var(--gold); }
   .champ { position: relative; flex: none; }
-  .champ img { width: calc(7.4 * var(--u)); height: calc(7.4 * var(--u)); border-radius: calc(1.2 * var(--u)); }
-  .champ i { position: absolute; left: 0; bottom: 0; font: 700 calc(1.8 * var(--u)) var(--cond); font-style: normal; background: #000c; padding: 0 calc(.5 * var(--u)); border-radius: 0 calc(.8 * var(--u)) 0 calc(1.2 * var(--u)); }
+  .champ img { width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: calc(1.1 * var(--u)); }
+  .champ i { position: absolute; left: 0; bottom: 0; font: 700 calc(1.7 * var(--u)) var(--cond); font-style: normal; background: #000c; padding: 0 calc(.5 * var(--u)); border-radius: 0 calc(.8 * var(--u)) 0 calc(1.1 * var(--u)); }
   .dead .champ img { filter: grayscale(1) brightness(.5); }
   .dead .champ em { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
-                    font: 700 calc(3 * var(--u)) var(--cond); font-style: normal; color: var(--danger); }
-  .who { width: 7.4vw; margin-left: .8vw; flex: none; overflow: hidden; }
-  .who b { display: block; font: 500 calc(2.2 * var(--u)) var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .who span { font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
-  .who .rival { color: var(--gold); }
-  .vs { flex: none; width: 6.6vw; margin-left: .6vw; text-align: right; font-variant-numeric: tabular-nums; }
-  .vs b { display: block; font: 500 calc(2.4 * var(--u)) var(--cond); }
-  .vs span { font: calc(1.9 * var(--u)) var(--cond); }
+                    font: 700 calc(2.8 * var(--u)) var(--cond); font-style: normal; color: var(--danger); }
+  .who { flex: 1; min-width: 0; margin-left: .9vw; }
+  .who p { margin: 0 0 calc(.6 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: calc(2.4 * var(--u)) var(--cond); color: var(--dim); }
+  .who p b { font: 500 calc(2.8 * var(--u)) var(--cond); color: var(--ink); margin-right: calc(.8 * var(--u)); }
+  .who .rival { color: var(--gold); font-size: calc(2 * var(--u)); }
+  .items { display: flex; overflow: hidden; }
+  .items img { width: calc(4.4 * var(--u)); height: calc(4.4 * var(--u)); border-radius: calc(.5 * var(--u)); margin-right: calc(.4 * var(--u)); flex: none; }
+  .vs { flex: none; margin-left: .8vw; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vs b { display: block; font: 700 calc(3 * var(--u)) var(--cond); }
+  .vs span { font: calc(2.2 * var(--u)) var(--cond); color: var(--dim); }
   .vs .ahead { color: var(--danger); }
   .vs .behind { color: var(--ok); }
+  .vs .even { color: var(--dim); }
   .en.fed .champ img { box-shadow: 0 0 0 3px var(--danger); }
-  .items { display: flex; margin-left: .9vw; min-width: 0; }
-  .items img { width: calc(4.2 * var(--u)); height: calc(4.2 * var(--u)); border-radius: calc(.6 * var(--u)); margin-right: .3vw; }
 
-  #wait { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; font: 500 calc(3.4 * var(--u)) var(--cond); color: var(--dim); }
-  #wait small { font-size: calc(2.4 * var(--u)); margin-top: calc(1.4 * var(--u)); }
+  #wait { flex: 1; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center;
+          font: 500 calc(3.6 * var(--u)) var(--cond); color: var(--ink); }
+  #wait small { font: calc(2.5 * var(--u)) var(--cond); color: var(--dim); margin-top: calc(1.2 * var(--u)); }
   body.waiting main { display: none; }
   body.waiting #wait { display: flex; }
   #err { font: calc(2 * var(--u)) var(--cond); color: var(--danger); margin-left: 1.6vw; }
@@ -125,6 +125,7 @@
   </button>
   <div id="me"></div>
   <div class="stat" id="gold"></div>
+  <div class="stat" id="total"></div>
   <div class="stat" id="kda"></div>
   <div class="stat" id="cs"></div>
   <span id="err" role="status"></span>
@@ -133,14 +134,14 @@
 <div id="wait">lol.waiting_league_legends<small>lol.opens_itself_when</small></div>
 <main>
   <div id="left">
-    <section class="card" aria-label="lol.build"><h2 id="buildtitle">lol.build</h2><div id="build"></div><div id="need" role="status"></div><div id="buildwarn"></div></section>
+    <section class="card" id="buildcard" aria-label="lol.build"><h2 id="buildtitle">lol.build</h2><div id="build"></div><div id="need" role="status"></div><div id="buildwarn"></div></section>
     <section class="card" id="skills" aria-label="lol.abilities"><h2>lol.abilities</h2>
       <div class="abil" id="abil"></div><div id="levelup" role="status" aria-live="assertive"></div>
       <div class="order" id="order"></div><div id="ordernote"></div></section>
   </div>
   <div id="right">
     <section class="card" aria-label="lol.objectives"><h2>lol.objectives</h2><div id="obj"></div></section>
-    <section class="card" id="enemies" aria-label="lol.enemy_team"><h2>lol.enemies_item_gold</h2><div id="elist"></div></section>
+    <section class="card" id="enemies" aria-label="lol.enemy_team"><h2>lol.enemies_item_gold<span id="minegold"></span></h2><div id="elist"></div></section>
   </div>
 </main>
 
@@ -218,6 +219,8 @@ function render() {
   var mins = Math.max(1, g.gameData.gameTime / 60);
   set("me", img(dd("img/champion/" + champOf(me) + ".png"), champName(me)) + "<b>" + esc(champName(me)) + "</b><span>" + t("lol.level", lvl) + "</span>");
   set("gold", "<small>" + t("lol.gold") + "</small>" + Math.floor(ap.currentGold));
+  // ponytail: live API has no "gold earned"; items' shop value + wallet is the closest (sold/used items drop out)
+  set("total", "<small>" + t("lol.gold_total") + "</small>" + kg(itemGold(me) + ap.currentGold));
   set("kda", "<small>KDA</small>" + sc.kills + "/" + sc.deaths + "/" + sc.assists);
   set("cs", "<small>CS</small>" + sc.creepScore + " <small>(" + (sc.creepScore / mins).toFixed(1) + "/min)</small>");
   renderBuild(d, me, ap);
@@ -243,7 +246,7 @@ function pickSet(sets, champKey, map) {
 function renderBuild(d, me, ap) {
   var c = CHAMPS && CHAMPS[champOf(me).toLowerCase()];
   var set_ = pickSet(d.sets, c ? +c.key : -1, d.game.gameData.mapNumber), html = "", nextId = null;
-  set("buildtitle", set_ ? "Build · " + esc(set_.title) : t("lol.your_gold"));
+  set("buildtitle", set_ ? "Build de " + esc(set_.title) : t("lol.your_gold"));
   if (!set_) { renderNoBuild(me, ap); return; }
   var inv = owned(me);
   (set_.blocks || []).forEach(function (b) {
@@ -310,7 +313,7 @@ function renderSkills(d, ap) {
     html += '<div class="ab' + (i === pick ? " up" : "") + '">' + (icon ? img(icon, name) : "") + "<b>" + k + "</b><div class=\"pips\">" + pips + "</div></div>";
   });
   set("abil", html);
-  $("levelup").textContent = pick >= 0 ? t("lol.level_up", keys[pick]) + (ab[keys[pick]] ? " · " + ab[keys[pick]].displayName : "")
+  $("levelup").textContent = pick >= 0 ? t("lol.level_up", keys[pick]) + (ab[keys[pick]] ? ": " + ab[keys[pick]].displayName : "")
     : points > 1 ? t("lol.skill_points", points) : points > 0 ? t("lol.one_skill_point") : "";
   var row = "";
   for (var n = 0; n < 18; n++) {
@@ -371,22 +374,26 @@ function itemGold(p) {
 function kg(n) { return (n / 1000).toFixed(1) + "k"; }
 function signed(n, f) { return (n > 0 ? "+" : n < 0 ? "−" : "±") + f(Math.abs(n)); }
 
-/** Per enemy: item gold and CS against yours (red = ahead of you), lane rival tagged, the richest one ringed. */
+/** Per enemy, said in words: "te saca 1.2k" (red) / "le sacas 0.8k" (green) on item gold, then their CS next to
+ *  yours. Lane rival gets a gold edge, the richest enemy (if richer than you) a red ring. */
 function renderEnemies(g, me) {
   var html = "", mySc = me.scores || {}, myGold = itemGold(me), ens = [], top = 0;
   (g.allPlayers || []).forEach(function (p) { if (p.team !== me.team) { ens.push(p); top = Math.max(top, itemGold(p)); } });
+  set("minegold", t("lol.your_items", kg(myGold)));
   ens.forEach(function (p) {
-    var sc = p.scores || {}, gold = itemGold(p), dg = gold - myGold, dcs = sc.creepScore - mySc.creepScore, items = "";
+    var sc = p.scores || {}, gold = itemGold(p), dg = gold - myGold, items = "";
     var rival = me.position && p.position === me.position;
+    var verdict = Math.abs(dg) < 100 ? ['even', t("lol.gold_even")]
+      : dg > 0 ? ["ahead", t("lol.they_lead", kg(dg))] : ["behind", t("lol.you_lead", kg(-dg))];
     (p.items || []).forEach(function (it) { if (it.slot < 6) items += img(dd("img/item/" + it.itemID + ".png"), it.displayName); });
-    html += '<div class="en' + (p.isDead ? " dead" : "") + (gold === top && top > myGold ? " fed" : "") + '"><div class="champ">' +
+    html += '<div class="en' + (p.isDead ? " dead" : "") + (rival ? " rv" : "") + (gold === top && top > myGold ? " fed" : "") + '"><div class="champ">' +
       img(dd("img/champion/" + champOf(p) + ".png"), champName(p)) +
       "<i>" + p.level + "</i>" + (p.isDead ? "<em>" + Math.ceil(p.respawnTimer) + "</em>" : "") + "</div>" +
-      '<div class="who"><b>' + esc(champName(p)) + "</b><span>" + sc.kills + "/" + sc.deaths + "/" + sc.assists +
-      (rival ? ' <span class="rival">· ' + t("lol.rival") + "</span>" : "") + "</span></div>" +
-      '<div class="vs" aria-label="' + esc(t("lol.item_gold_cs", kg(gold), sc.creepScore)) + '"><b>' + kg(gold) + '</b><span class="' + (dg > 0 ? "ahead" : "behind") + '">' + signed(dg, kg) + "</span></div>" +
-      '<div class="vs"><b>' + sc.creepScore + ' cs</b><span class="' + (dcs > 0 ? "ahead" : "behind") + '">' + signed(dcs, String) + "</span></div>" +
-      '<div class="items">' + items + "</div></div>";
+      '<div class="who"><p><b>' + esc(champName(p)) + "</b>" + sc.kills + "/" + sc.deaths + "/" + sc.assists +
+      (rival ? ' <span class="rival">· ' + t("lol.rival") + "</span>" : "") + "</p>" +
+      '<div class="items">' + items + "</div></div>" +
+      '<div class="vs" aria-label="' + esc(t("lol.item_gold_cs", kg(gold), sc.creepScore)) + '"><b class="' + verdict[0] + '">' + verdict[1] + "</b>" +
+      "<span>" + t("lol.cs_vs", sc.creepScore, mySc.creepScore) + "</span></div></div>";
   });
   set("elist", html);
 }

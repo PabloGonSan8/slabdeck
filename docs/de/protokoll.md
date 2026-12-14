@@ -450,7 +450,46 @@ Das Tablet sendet seinen eigenen `Origin`; `curl` und `deck.exe notify` senden k
   `deck-clock-sky.png`: Morgen, Mittag und Abend desselben Tages, auf dem Tablet aufgenommen, indem die Uhr der Seite
   umgestellt und ihr Madrids Open-Meteo-Daten für diese Stunden gegeben wurden.
 
+## 2026-12-14 — Discord-Anrufbildschirm und Einstellungen, die bleiben
+
+- Schaltflächen in der oberen Leiste: **Zurück zu LoL** (gab es schon) und **Zurück zu Discord** im Sprachkanal.
+  Gleiches Design: farbiger Kreis mit Symbol, Text und Pfeil. Bei Spiel und Anruf gleichzeitig gewinnt LoL: Discord
+  hat schon seine eigene Taste. `/state` enthält `call`.
+- Anrufbildschirm `web/discord.html` (`/discord/ui`), ausgeliefert von `discord::handle`: Personen mit Bild, wer
+  spricht, Lautstärke und Stummschalten pro Person (`SET_USER_VOICE_SETTINGS`) und Tasten Mikro/Taub/Auflegen. Die
+  Daten kommen aus demselben `GET_SELECTED_VOICE_CHANNEL`, das schon alle 700 ms abgefragt wurde; das Deck abonniert
+  beim Kanalwechsel `SPEAKING_START`/`STOP` und liest die Ereignisse in denselben Aufrufen, ohne zusätzlichen Thread.
+- Das Tablet hat kein Internet (`ping` → *Network is unreachable*): Bilder laufen über den PC mit `curl.exe`
+  (`/discord/avatar/<id>/<hash>.png`, nur Ziffern und alphanumerischer Hash) und landen in `discord-cache/`.
+- Behoben: Mixer- und Discord-Bildschirm lasen `ICONS` des Decks mit `new Function`, aber manche Symbole nutzen `SPK`,
+  `SCR` oder `SUN` → `ReferenceError` und gar keine Symbole. Der Ausdruck enthält jetzt diese Variablen, wie im Editor.
+- CPU und RAM untereinander, Option `show_load` zum Ausblenden.
+- Behoben: Schalter (`ai_alerts`, `lock_sync`) lebten nur im Speicher und gingen nach einem Neustart wieder an. Jetzt
+  in `toggles-off.json` gespeichert.
+- Auf dem Tablet per DevTools geprüft (`adb forward` zum WebView-Socket): Schaltflächen, CPU/RAM untereinander und
+  der Anrufbildschirm mit einem echten Anruf.
+
+## 2026-12-14 — Neues Aussehen: matte Platten auf dem Himmel, ohne Leistungsverlust
+
+- Das Deck übernimmt den Himmel der Uhr: `#dsky` (Nacht, Morgen, Tag, Abend und das Wetter) hinter den Tasten, mit
+  Sternen bei klarer Nacht. Mixer, Funk, G HUB, LoL und Discord teilen sich `web/theme.css` (unter `/theme.css`)
+  und bekommen die Himmelsphase über `?sky=`.
+- Erste Fassung: helle Glastasten, in ihrer Farbe beleuchtet. Auf dem Tablet wirkte das milchig und zu hell, daher
+  jetzt **undurchsichtige dunkle Platten**: Die Farbe steckt im Symbol und leuchtet nur beim Drücken oder wenn die
+  Taste an ist. Ebenso auf den anderen Bildschirmen: keine radialen Leuchteffekte, Höfe oder weißen Glanzlichter;
+  ruhigere Reiter und Mixerbalken; Auflegen ist kein voller roter Block mehr.
+- Auf dem Tablet gemessen (`dumpsys gfxinfo`, Szenen über DevTools). Eine durchscheinende Platte kostete beim
+  Drücken 3-5 ms mehr pro Frame (p50 23 → 18 ms); undurchsichtig ist es wieder wie vorher. A/B in derselben
+  Sitzung, alt gegen neu: Tastendruck p50 21-23 ms bei beiden; Deck↔Uhr p50 16-17 gegen 17-18 ms mit weniger
+  langsamen Frames; Seitenwechsel p90 25-27 ms (vorher 36-40) und Ordner öffnen p90 25-28 ms (vorher 28-32).
+- Der Desktop-Editor bekommt denselben Himmel und dieselben Platten, ohne Überschriften in Großbuchstaben.
+- README-Bildschirmfotos auf dem Tablet neu aufgenommen. Mixer, LoL und der Discord-Anruf nutzen Beispieldaten, per
+  DevTools eingespielt; als Stadt wird Madrid gezeigt.
+
 ## Offen
+- [ ] Anrufbildschirm mit mehr Leuten testen: Sprech-Ring, Lautstärke und Stummschalten pro Person.
+- [ ] Mikro/Taub/Auflegen vom Anrufbildschirm aus testen.
+- [ ] Prüfen, dass *KI-Benachrichtigungen* nach `scripts\restart.ps1` aus bleibt.
 - [ ] Den G-HUB-Bildschirm vom Tablet aus testen: eine DPI antippen und sehen, dass sich die Maus wirklich ändert.
 - [ ] Den LoL-Bildschirm in einer echten Partie testen: Ereignisnamen, Lernen der Reihenfolge und automatisches Öffnen.
 - [ ] Die Bluetooth- und WLAN-Schalter am Tablet testen (Lesen geht schon). Vorsicht: WLAN ausschalten trennt das Netzwerk des PCs.

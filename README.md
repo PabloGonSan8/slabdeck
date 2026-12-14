@@ -100,6 +100,9 @@ Not everything fits in a 4×3 grid, so some keys open dedicated tablet screens:
     <td align="center"><img src="docs/assets/deck-ghub.png" alt="Logitech G HUB DPI, polling rate and lighting" width="420"><br><sub><b>G HUB</b> — DPI, polling rate and lighting for a Logitech mouse.</sub></td>
     <td align="center"><img src="docs/assets/deck-lol.png" alt="League of Legends companion screen" width="420"><br><sub><b>League of Legends</b> — imported build (iTero, Blitz, Mobalytics, U.GG…) or your gold, skill order, objectives and enemies.<br><i>Sample match data.</i></sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/assets/deck-discord.png" alt="Discord call screen with participants, per-person volume and call controls" width="420"><br><sub><b>Discord call</b> — who is in the call and who is talking, volume and mute per person, plus mic, deafen and hang up.<br><i>Sample call data.</i></sub></td>
+  </tr>
 </table>
 
 ### Editor
