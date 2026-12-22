@@ -25,6 +25,7 @@ If `/state` returns JSON and the tablet still shows “Waiting for the PC…”,
 | Weather is empty | the PC cannot reach Open-Meteo, or `deck.json` has no `location` | check the PC's connection and `location` |
 | `slabdeck.exe` exits immediately | port 8765 already in use | another deck instance; close it or check `netstat` |
 | The tablet disconnects when a terminal is closed | `slabdeck.exe` was started from that terminal and died with it | run `scripts\restart.ps1`: it starts the deck detached, like autostart |
+| The picture never changes (the clock is stuck) while the PC is fine | the tablet app hung | see [the tablet is frozen](#the-tablet-is-frozen) |
 | Double-clicking `slabdeck.exe` opens the editor | a deck is already running | that is intentional: the editor is the second instance |
 | Editor does not open | no WebView2 runtime and no Chromium browser | install the WebView2 Runtime (free, Microsoft) or open `http://127.0.0.1:8765/editor` |
 | Discord says “not authorized” | missing/incorrect `discord.json` | register the app and restart with Discord open |
@@ -62,7 +63,28 @@ authorizations in Developer options and reconnect if the dialog never appears.
    adb shell am start -n dev.slabdeck.tablet/.MainActivity
    ```
 
+   In kiosk mode Android ignores `force-stop`: use the steps in [the tablet is frozen](#the-tablet-is-frozen).
+
 The app retries every 3 seconds. It also shows a native “Waiting for the PC…” page instead of a blank screen.
+
+## The tablet is frozen
+
+The picture never changes (the clock shows an old time and the seconds don't move), even though `/state` answers and
+`adb reverse --list` shows the tunnel. It usually comes with `adb logcat` repeating `tile memory limits exceeded`: the
+WebView ran out of drawing memory and the app stopped responding.
+
+In kiosk mode the app is the device owner, so Android ignores `am force-stop`, and turning the screen off and on is
+not enough either. Crash it on purpose and open it again:
+
+```powershell
+adb shell am crash dev.slabdeck.tablet                                # closes the app
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS  # dismisses the crash dialog and the home picker
+adb shell am start -n dev.slabdeck.tablet/.Home                       # reopens it; it goes back to kiosk by itself
+adb shell cmd package set-home-activity dev.slabdeck.tablet/.Home     # makes it the home screen again
+```
+
+Without the PC: hold the tablet's power button and pick **Restart**. If the home screen picker shows up, pick SlabDeck
+and **Always**.
 
 ## Black screen, Chrome crashes or low memory
 

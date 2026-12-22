@@ -486,7 +486,28 @@ Das Tablet sendet seinen eigenen `Origin`; `curl` und `deck.exe notify` senden k
 - README-Bildschirmfotos auf dem Tablet neu aufgenommen. Mixer, LoL und der Discord-Anruf nutzen Beispieldaten, per
   DevTools eingespielt; als Stadt wird Madrid gezeigt.
 
+## 2026-12-21 — Tablet auf der Uhr eingefroren
+
+- Symptom: Das Tablet zeigte ~41 h lang die Uhr vom Samstag um 16:18:46 mit „Sin conexión con el PC“, während
+  `/state` antwortete und der Tunnel in Ordnung war. `adb logcat` wiederholte mehrmals pro Sekunde
+  `tile memory limits exceeded`, und DevTools brach die Verbindung ab: Diesmal hing die ganze App, nicht nur das
+  Zeichnen (anders als am 2026-12-13).
+- Half nicht: `am force-stop` (Android ignoriert es, solange die App Geräteeigentümer ist) und Bildschirm aus/an
+  (`input keyevent 223`/`224`): Eine hängende App kommt nie dazu, in `onRestart` den neuen WebView zu bauen.
+- Half: `am crash` + `CLOSE_SYSTEM_DIALOGS` + `am start .Home`. Nach dem Absturz zeigte Android die
+  Startbildschirm-Auswahl (SlabDeck / Launcher3); `cmd package set-home-activity` legt sie wieder fest. Schritte in
+  [Fehlerbehebung](fehlerbehebung.md#das-tablet-friert-ein).
+
+## 2026-12-22 — LoL: umbrechende Builds und Gesamtgold (0.2.1)
+
+- Der iTero-Build hat 7 Items und ragte über die Karte hinaus: Die Items brechen jetzt um.
+- Der Vergleich mit den Gegnern nutzt dein Gesamtgold (Items + nicht ausgegeben) gegenüber ihrem Item-Gold; vorher
+  Items gegen Items. Die Live-API liefert das nicht ausgegebene Gold der Gegner nicht.
+- In Chromium bei 1024x600 mit Beispieldaten geprüft (7 und 10 Items, ohne Build und Hochformat) und mit 7 auf dem
+  Tablet.
+
 ## Offen
+- [ ] Herausfinden, was auf dem Uhr-Bildschirm den Zeichenspeicher aufbraucht (Tablet eingefroren am 2026-12-21).
 - [ ] Anrufbildschirm mit mehr Leuten testen: Sprech-Ring, Lautstärke und Stummschalten pro Person.
 - [ ] Mikro/Taub/Auflegen vom Anrufbildschirm aus testen.
 - [ ] Prüfen, dass *KI-Benachrichtigungen* nach `scripts\restart.ps1` aus bleibt.

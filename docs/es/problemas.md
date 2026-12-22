@@ -25,6 +25,7 @@ falla, el problema es el servidor.
 | El tiempo está vacío | el PC no llega a Open-Meteo, o falta `location` en `deck.json` | revisa la conexión del PC y `location` |
 | `slabdeck.exe` se cierra al arrancar | el puerto 8765 ya está ocupado | otra instancia del deck; ciérrala o mira `netstat` |
 | La tablet se desconecta al cerrar una terminal | `slabdeck.exe` se lanzó desde esa terminal y murió con ella | ejecuta `scripts\restart.ps1`: arranca el deck desacoplado, como el autostart |
+| La imagen no cambia (el reloj no avanza) aunque el PC va bien | la app de la tablet se colgó | ver [la tablet se queda congelada](#la-tablet-se-queda-congelada) |
 | Doble clic en `slabdeck.exe` abre el editor | ya hay un deck en marcha | es intencionado: la segunda instancia es el editor |
 | El editor no abre | falta WebView2 y no hay navegador Chromium | instala WebView2 Runtime (gratis, de Microsoft) o abre `http://127.0.0.1:8765/editor` |
 | Discord dice “no autorizado” | falta o está mal `discord.json` | registra la app y reinicia con Discord abierto |
@@ -63,7 +64,28 @@ depuración USB en Opciones de desarrollador y reconecta si el diálogo no apare
    adb shell am start -n dev.slabdeck.tablet/.MainActivity
    ```
 
+   En modo kiosco Android ignora `force-stop`: usa los pasos de [la tablet se queda congelada](#la-tablet-se-queda-congelada).
+
 La app reintenta cada 3 segundos. Además muestra una página nativa “Esperando al PC…” en vez de quedarse en blanco.
+
+## La tablet se queda congelada
+
+La imagen no cambia (el reloj marca una hora vieja y los segundos no avanzan), aunque `/state` responde y
+`adb reverse --list` muestra el túnel. Suele venir con `adb logcat` repitiendo `tile memory limits exceeded`: el
+WebView se quedó sin memoria de dibujo y la app dejó de responder.
+
+En modo kiosco la app es propietaria del dispositivo, así que Android ignora `am force-stop`, y apagar y encender la
+pantalla tampoco basta. Ciérrala a la fuerza y vuelve a abrirla:
+
+```powershell
+adb shell am crash dev.slabdeck.tablet                                # cierra la app
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS  # quita el aviso de error y el selector de inicio
+adb shell am start -n dev.slabdeck.tablet/.Home                       # la reabre; vuelve sola al kiosco
+adb shell cmd package set-home-activity dev.slabdeck.tablet/.Home     # la deja otra vez como pantalla de inicio
+```
+
+Sin el PC: mantén pulsado el botón de encendido de la tablet y elige **Reiniciar**. Si sale el selector de pantalla de
+inicio, elige SlabDeck y **Siempre**.
 
 ## Pantalla negra, Chrome se cae o poca memoria
 

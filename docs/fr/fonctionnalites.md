@@ -190,12 +190,12 @@ Ce qu'il affiche :
 
 | Section | Données |
 |---|---|
-| **Build** | L'ensemble d'objets que votre app de build importe dans le client (`<League>\Config\ItemSets.json`) : iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor ou un fait à la main. Un ensemble marqué avec votre champion l'emporte ; sinon un non marqué (celui d'iTero ne l'est pas) est utilisé, avec un avertissement s'il est plus ancien que la partie. Les ensembles d'autres cartes sont ignorés. Marque les objets que vous possédez, met en avant le suivant et affiche l'or encore nécessaire, en comptant les composants de votre inventaire. |
-| **Votre or** (sans build) | Sans build pour votre champion, la carte montre quand même vos objets, leur valeur en or, l'écart avec votre adversaire de voie et avec l'ennemi moyen, et l'or à dépenser. |
+| **Build** | L'ensemble d'objets que votre app de build importe dans le client (`<League>\Config\ItemSets.json`) : iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor ou un fait à la main. Un ensemble marqué avec votre champion l'emporte ; sinon un non marqué (celui d'iTero ne l'est pas) est utilisé, avec un avertissement s'il est plus ancien que la partie. Les ensembles d'autres cartes sont ignorés. Marque les objets que vous possédez, met en avant le suivant et affiche l'or encore nécessaire, en comptant les composants de votre inventaire. Les longs builds passent sur plusieurs lignes. |
+| **Votre or** (sans build) | Sans build pour votre champion, la carte montre quand même vos objets, leur valeur en or, votre or total (objets + non dépensé) face à l'or en objets de votre adversaire de voie et de l'ennemi moyen, et l'or à dépenser. |
 | **Compétences** | Q/W/E/R avec points de rang et une indication **« Monter Q »** quand il vous reste des points. |
 | **Ordre des compétences** | Les apps de build ne laissent pas l'ordre dans le client, donc le panneau apprend le vôtre à chaque partie et l'enregistre par champion dans `lol-skills.json` (`{"Ahri":"QEWQQRQ…"}`). Modifiez ce fichier pour imposer un ordre. Il n'apprend que s'il voit la partie depuis le début ; la partie en cours remplace l'ordre enregistré jusqu'au point observé. |
 | **Objectifs** | Comptes à rebours dragon, dragon ancestral, baron et inhibiteurs, calculés depuis le flux d'événements en direct. Les durées sont des constantes en haut de `web/lol.html` ; mettez-les à jour si Riot change la carte. |
-| **Ennemis** | Niveau, KDA, objets, temps de réapparition, or en objets et CS, avec l'écart par rapport à vous (rouge = en avance). Votre adversaire de voie est marqué ; l'ennemi le plus riche est entouré de rouge s'il est devant vous. |
+| **Ennemis** | Niveau, KDA, objets, temps de réapparition, CS et leur or en objets face à votre or total (objets + non dépensé ; rouge = en avance). Votre adversaire de voie est marqué ; l'ennemi le plus riche est entouré de rouge s'il est devant vous. |
 
 Sources de données :
 
@@ -212,6 +212,7 @@ dossier avant de lancer `slabdeck.exe`.
 > Les règles de Riot pour les apps interdisent d'afficher les temps de recharge des sorts d'invocateur ennemis, donc le
 > panneau n'affiche pas les minuteurs de Flash. L'or en objets et le CS ennemis viennent des mêmes données de tableau des
 > scores que le jeu affiche avec Tab.
+> Le jeu ne révèle pas l'or non dépensé des ennemis, il n'est donc pas compté : leur total réel peut être plus élevé.
 
 ### Quel build s'affiche
 
