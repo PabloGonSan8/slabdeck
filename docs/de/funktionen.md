@@ -189,12 +189,12 @@ Was er zeigt:
 
 | Abschnitt | Daten |
 |---|---|
-| **Build** | Das Item-Set, das deine Build-App in den Client importiert (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor oder ein selbst gebautes. Ein Set mit deinem Champion gewinnt; sonst wird ein ungetaggtes genutzt (das von iTero ist ungetaggt), mit Warnung, wenn es älter als die Partie ist. Sets für andere Karten werden übersprungen. Markiert Items, die du schon hast, hebt das nächste hervor und zeigt das noch nötige Gold, inklusive Komponenten im Inventar. |
-| **Dein Gold** (ohne Build) | Ohne Build für deinen Champion zeigt die Karte trotzdem deine Items, ihren Goldwert, den Unterschied zu deinem Lane-Gegner und zum durchschnittlichen Gegner sowie das ausgebbare Gold. |
+| **Build** | Das Item-Set, das deine Build-App in den Client importiert (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor oder ein selbst gebautes. Ein Set mit deinem Champion gewinnt; sonst wird ein ungetaggtes genutzt (das von iTero ist ungetaggt), mit Warnung, wenn es älter als die Partie ist. Sets für andere Karten werden übersprungen. Markiert Items, die du schon hast, hebt das nächste hervor und zeigt das noch nötige Gold, inklusive Komponenten im Inventar. Lange Builds brechen in mehrere Zeilen um. |
+| **Dein Gold** (ohne Build) | Ohne Build für deinen Champion zeigt die Karte trotzdem deine Items, ihren Goldwert, dein Gesamtgold (Items + nicht ausgegeben) gegenüber dem Item-Gold deines Lane-Gegners und des durchschnittlichen Gegners sowie das ausgebbare Gold. |
 | **Fähigkeiten** | Q/W/E/R mit Rangpunkten und einem Hinweis **„Q steigern“**, wenn du ungenutzte Punkte hast. |
 | **Skill-Reihenfolge** | Build-Apps hinterlassen die Reihenfolge nicht im Client, also lernt das Pult deine aus jeder Partie und speichert sie pro Champion in `lol-skills.json` (`{"Ahri":"QEWQQRQ…"}`). Bearbeite die Datei, um eine Reihenfolge zu erzwingen. Es lernt nur, wenn es die Partie von Anfang an sieht; die aktuelle Partie überschreibt die gespeicherte Reihenfolge bis zu dem Punkt, den sie gesehen hat. |
 | **Ziele** | Countdowns für Drache, Ahnendrache, Baron und Inhibitoren, berechnet aus dem Live-Ereignisstrom. Die Zeiten sind Konstanten oben in `web/lol.html`; anpassen, wenn Riot die Karte ändert. |
-| **Gegner** | Level, KDA, Items, Todes-Timer, Item-Gold und CS, mit Unterschied zu dir (rot = vorn). Dein Lane-Gegner ist markiert; der reichste Gegner ist rot umrandet, wenn er vor dir liegt. |
+| **Gegner** | Level, KDA, Items, Todes-Timer, CS und ihr Item-Gold gegenüber deinem Gesamtgold (Items + nicht ausgegeben; rot = Gegner vorn). Dein Lane-Gegner ist markiert; der reichste Gegner ist rot umrandet, wenn er vor dir liegt. |
 
 Datenquellen:
 
@@ -210,6 +210,8 @@ Liegt League nicht in `C:\Riot Games\League of Legends`, setze vor dem Start von
 > [!NOTE]
 > Riots Regeln für Apps verbieten, die Abklingzeiten gegnerischer Beschwörerzauber anzuzeigen, daher zeigt das Pult keine
 > Flash-Timer. Item-Gold und CS der Gegner stammen aus denselben Anzeigetafel-Daten, die das Spiel mit Tab zeigt.
+> Das nicht ausgegebene Gold der Gegner verrät das Spiel nicht, es zählt also nicht mit: Ihr echter Gesamtwert kann
+> höher sein.
 
 ### Welcher Build angezeigt wird
 

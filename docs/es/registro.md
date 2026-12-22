@@ -506,7 +506,26 @@ izquierda y, a la derecha, los dispositivos emparejados del PC; tocar uno lo con
 - Capturas del README rehechas en la tablet. El mezclador, LoL y la llamada de Discord usan datos de ejemplo
   inyectados por DevTools; la ciudad se muestra como Madrid.
 
+## 2026-12-21 — Tablet congelada en el reloj
+
+- Síntoma: la tablet mostró el reloj del sábado a las 16:18:46 durante ~41 h, con “Sin conexión con el PC”, mientras
+  `/state` respondía y el túnel estaba bien. `adb logcat` repetía `tile memory limits exceeded` varias veces por
+  segundo y DevTools cerraba la conexión: esta vez se colgó la app entera, no solo el dibujo (distinto del 2026-12-13).
+- No sirvió: `am force-stop` (Android lo ignora con la app como propietaria del dispositivo) ni apagar y encender la
+  pantalla (`input keyevent 223`/`224`): con la app colgada no llega a crear el WebView nuevo de `onRestart`.
+- Sí sirvió: `am crash` + `CLOSE_SYSTEM_DIALOGS` + `am start .Home`. Tras el cierre Android mostró el selector de
+  pantalla de inicio (SlabDeck / Launcher3); `cmd package set-home-activity` lo deja fijo otra vez. Pasos en
+  [problemas](problemas.md#la-tablet-se-queda-congelada).
+
+## 2026-12-22 — LoL: builds en varias filas y oro total (0.2.1)
+
+- La build de iTero trae 7 objetos y se salía de la tarjeta: ahora los objetos saltan de fila.
+- La comparación con los enemigos usa tu oro total (objetos + sin gastar) frente a su oro en objetos; antes, objetos
+  contra objetos. La API en vivo no da el oro sin gastar de los enemigos.
+- Comprobado en Chromium a 1024x600 con datos de ejemplo (7 y 10 objetos, sin build y vertical) y, con 7, en la tablet.
+
 ## Pendiente
+- [ ] Averiguar qué agota la memoria de dibujo en la pantalla del reloj (tablet congelada el 2026-12-21).
 - [ ] Probar la pantalla de llamada con más gente: aro de quién habla, volumen y silencio por persona.
 - [ ] Probar Micro/Ensordecer/Colgar desde la pantalla de llamada.
 - [ ] Comprobar que *Avisos de IA* sigue apagado tras `scripts\restart.ps1`.

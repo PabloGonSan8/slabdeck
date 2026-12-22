@@ -24,6 +24,7 @@ Scheitert `/state`, liegt es am Server.
 | Tasten tun nichts | Server gestoppt, Konfiguration ungültig oder Fehler-Toast | Toast am Tablet, `/state`, Server-Konsole prüfen |
 | Wetter ist leer | der PC erreicht Open-Meteo nicht, oder `location` fehlt in `deck.json` | Verbindung des PCs und `location` prüfen |
 | `slabdeck.exe` beendet sich sofort | Port 8765 schon belegt | andere Pult-Instanz; schließen oder `netstat` prüfen |
+| Das Bild ändert sich nicht mehr (die Uhr steht), obwohl der PC läuft | die Tablet-App hängt | siehe [das Tablet friert ein](#das-tablet-friert-ein) |
 | Doppelklick auf `slabdeck.exe` öffnet den Editor | ein Pult läuft bereits | gewollt: der Editor ist die zweite Instanz |
 | Editor öffnet sich nicht | keine WebView2-Runtime und kein Chromium-Browser | WebView2 Runtime installieren (kostenlos, Microsoft) oder `http://127.0.0.1:8765/editor` öffnen |
 | Discord meldet „nicht autorisiert“ | `discord.json` fehlt oder ist falsch | App registrieren und bei geöffnetem Discord neu starten |
@@ -61,7 +62,28 @@ USB-Debugging-Autorisierungen in den Entwickleroptionen und verbinde neu, falls 
    adb shell am start -n dev.slabdeck.tablet/.MainActivity
    ```
 
+   Im Kiosk-Modus ignoriert Android `force-stop`: nimm die Schritte aus [das Tablet friert ein](#das-tablet-friert-ein).
+
 Die App versucht es alle 3 Sekunden erneut. Sie zeigt außerdem eine native Seite „Warte auf den PC…“ statt eines leeren Bildschirms.
+
+## Das Tablet friert ein
+
+Das Bild ändert sich nicht mehr (die Uhr zeigt eine alte Zeit, die Sekunden stehen), obwohl `/state` antwortet und
+`adb reverse --list` den Tunnel zeigt. Meist wiederholt `adb logcat` dabei `tile memory limits exceeded`: Der WebView
+hat keinen Zeichenspeicher mehr und die App reagiert nicht mehr.
+
+Im Kiosk-Modus ist die App Geräteeigentümer, deshalb ignoriert Android `am force-stop`, und Bildschirm aus und wieder
+an reicht auch nicht. Lass sie absichtlich abstürzen und öffne sie neu:
+
+```powershell
+adb shell am crash dev.slabdeck.tablet                                # schließt die App
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS  # entfernt die Fehlermeldung und die Startbildschirm-Auswahl
+adb shell am start -n dev.slabdeck.tablet/.Home                       # öffnet sie neu; sie geht von selbst in den Kiosk
+adb shell cmd package set-home-activity dev.slabdeck.tablet/.Home     # macht sie wieder zum Startbildschirm
+```
+
+Ohne PC: Ein-/Aus-Taste des Tablets gedrückt halten und **Neu starten** wählen. Erscheint die Startbildschirm-Auswahl,
+SlabDeck und **Immer** wählen.
 
 ## Schwarzer Bildschirm, Chrome-Abstürze oder wenig Speicher
 

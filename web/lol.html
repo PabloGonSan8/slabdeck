@@ -36,7 +36,8 @@
   .row { display: flex; align-items: center; margin-bottom: calc(1 * var(--u)); }
   .row:last-child { margin-bottom: 0; }
   .row label { width: 7vw; flex: none; font: calc(2 * var(--u)) var(--cond); color: var(--dim); }
-  .it { position: relative; margin-right: .8vw; border-radius: calc(1 * var(--u)); border: 2px solid transparent; }
+  .its { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; margin-bottom: calc(-.8 * var(--u)); }   /* long builds wrap; the last line's margin is cancelled */
+  .it { position: relative; margin: 0 .8vw calc(.8 * var(--u)) 0; border-radius: calc(1 * var(--u)); border: 2px solid transparent; }
   .it img { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); border-radius: calc(.8 * var(--u)); }
   .core .it img { width: calc(6.2 * var(--u)); height: calc(6.2 * var(--u)); border-radius: calc(1.2 * var(--u)); }
   .it.have img { opacity: .35; }
@@ -219,8 +220,7 @@ function render() {
   var mins = Math.max(1, g.gameData.gameTime / 60);
   set("me", img(dd("img/champion/" + champOf(me) + ".png"), champName(me)) + "<b>" + esc(champName(me)) + "</b><span>" + t("lol.level", lvl) + "</span>");
   set("gold", "<small>" + t("lol.gold") + "</small>" + Math.floor(ap.currentGold));
-  // ponytail: live API has no "gold earned"; items' shop value + wallet is the closest (sold/used items drop out)
-  set("total", "<small>" + t("lol.gold_total") + "</small>" + kg(itemGold(me) + ap.currentGold));
+  set("total", "<small>" + t("lol.gold_total") + "</small>" + kg(totalGold(me, ap)));
   set("kda", "<small>KDA</small>" + sc.kills + "/" + sc.deaths + "/" + sc.assists);
   set("cs", "<small>CS</small>" + sc.creepScore + " <small>(" + (sc.creepScore / mins).toFixed(1) + "/min)</small>");
   renderBuild(d, me, ap);
@@ -253,14 +253,14 @@ function renderBuild(d, me, ap) {
     if (/potion|pocion|poción/i.test(b.type)) return;     // consumables: noise during the game
     var core = /item build/i.test(b.type) || /build/i.test(b.type) && !/alternat|start/i.test(b.type);
     var label = /start/i.test(b.type) ? t("lol.start") : core ? t("lol.build") : /alternat/i.test(b.type) ? t("lol.options") : b.type;
-    html += '<div class="row' + (core ? " core" : "") + '"><label>' + esc(label) + "</label>";
+    html += '<div class="row' + (core ? " core" : "") + '"><label>' + esc(label) + '</label><div class="its">';
     (b.items || []).forEach(function (x) {
       var have = !!inv[x.id], cls = "it" + (have ? " have" : "");
       if (core && !have && !nextId) { nextId = x.id; cls += " next"; }
       var name = ITEMS[x.id] ? ITEMS[x.id].name : x.id;
       html += '<div class="' + cls + '">' + img(dd("img/item/" + x.id + ".png"), have ? t("lol.owned", name) : name) + "</div>";
     });
-    html += "</div>";
+    html += "</div></div>";
   });
   set("build", html);
   var el = $("need");
@@ -279,18 +279,18 @@ function renderBuild(d, me, ap) {
 /** No build imported: the gold side of the match still matters. What you carry, what it is worth and how you
  *  stand against your lane rival and the enemy team. */
 function renderNoBuild(me, ap) {
-  var g = last.game, mine_ = itemGold(me), items = "", rival = null, ens = 0, n = 0;
+  var g = last.game, total = totalGold(me, ap), items = "", rival = null, ens = 0, n = 0;
   (me.items || []).forEach(function (it) { if (it.slot < 6) items += '<div class="it">' + img(dd("img/item/" + it.itemID + ".png"), it.displayName) + "</div>"; });
   (g.allPlayers || []).forEach(function (p) {
     if (p.team === me.team) return;
     ens += itemGold(p); n++;
     if (me.position && p.position === me.position) rival = p;
   });
-  var html = '<div class="row core"><label>' + t("lol.items") + "</label>" + (items || t("lol.empty_inventory")) + "</div>" +
-    '<div class="row"><label>' + t("lol.in_items") + "</label><b>" + kg(mine_) + "</b></div>";
-  if (rival) html += '<div class="row"><label>' + t("lol.vs_rival") + '</label><b class="' + (itemGold(rival) > mine_ ? "ahead" : "behind") + '">' +
-    signed(mine_ - itemGold(rival), kg) + "</b>&nbsp;" + esc(champName(rival)) + "</div>";
-  if (n) html += '<div class="row"><label>' + t("lol.vs_average") + '</label><b class="' + (ens / n > mine_ ? "ahead" : "behind") + '">' + signed(mine_ - ens / n, kg) + "</b>&nbsp;" + t("lol.against_average_enemy") + "</div>";
+  var html = '<div class="row core"><label>' + t("lol.items") + "</label>" + (items ? '<div class="its">' + items + "</div>" : t("lol.empty_inventory")) + "</div>" +
+    '<div class="row"><label>' + t("lol.in_items") + "</label><b>" + kg(itemGold(me)) + "</b></div>";
+  if (rival) html += '<div class="row"><label>' + t("lol.vs_rival") + '</label><b class="' + (itemGold(rival) > total ? "ahead" : "behind") + '">' +
+    signed(total - itemGold(rival), kg) + "</b>&nbsp;" + esc(champName(rival)) + "</div>";
+  if (n) html += '<div class="row"><label>' + t("lol.vs_average") + '</label><b class="' + (ens / n > total ? "ahead" : "behind") + '">' + signed(total - ens / n, kg) + "</b>&nbsp;" + t("lol.against_average_enemy") + "</div>";
   set("build", html);
   var el = $("need"); el.className = ""; el.textContent = t("lol.gold_spend", Math.floor(ap.currentGold));
   $("buildwarn").className = "hint";
@@ -371,15 +371,18 @@ function itemGold(p) {
   (p.items || []).forEach(function (it) { var x = ITEMS[it.itemID]; if (x) g += x.gold.total * (it.count || 1); });
   return g;
 }
+/** Your items plus the gold in your pocket. Enemies' unspent gold is not in the live API, so they only get itemGold.
+ *  ponytail: the API has no "gold earned"; this is the closest (sold/used items drop out). */
+function totalGold(me, ap) { return itemGold(me) + ap.currentGold; }
 function kg(n) { return (n / 1000).toFixed(1) + "k"; }
 function signed(n, f) { return (n > 0 ? "+" : n < 0 ? "−" : "±") + f(Math.abs(n)); }
 
-/** Per enemy, said in words: "te saca 1.2k" (red) / "le sacas 0.8k" (green) on item gold, then their CS next to
+/** Per enemy, said in words: "te saca 1.2k" (red) / "le sacas 0.8k" (green), their item gold against your total gold, then their CS next to
  *  yours. Lane rival gets a gold edge, the richest enemy (if richer than you) a red ring. */
 function renderEnemies(g, me) {
-  var html = "", mySc = me.scores || {}, myGold = itemGold(me), ens = [], top = 0;
+  var html = "", mySc = me.scores || {}, myGold = totalGold(me, g.activePlayer), ens = [], top = 0;
   (g.allPlayers || []).forEach(function (p) { if (p.team !== me.team) { ens.push(p); top = Math.max(top, itemGold(p)); } });
-  set("minegold", t("lol.your_items", kg(myGold)));
+  set("minegold", t("lol.your_total", kg(myGold)));
   ens.forEach(function (p) {
     var sc = p.scores || {}, gold = itemGold(p), dg = gold - myGold, items = "";
     var rival = me.position && p.position === me.position;

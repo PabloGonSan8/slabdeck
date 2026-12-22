@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Day-by-day notes, measurements and dead ends are in the [build log](docs/en/build-log.md).
 
+## [Unreleased]
+
+## [0.2.1] - 2026-12-22
+
+### Changed
+
+- LoL screen: enemies are compared by their item gold against **your total gold** (items + unspent), not against your
+  items alone. The *Your gold* card (no build) uses the same comparison.
+
+### Fixed
+
+- LoL screen: long builds ran past the edge of the card; they now wrap onto more lines.
+- Troubleshooting: `am force-stop` does nothing in kiosk mode. New section on unfreezing a stuck tablet
+  ([troubleshooting](docs/en/troubleshooting.md#the-tablet-is-frozen)).
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
@@ -73,6 +88,7 @@ First public release.
 - Personal files (`deck.json`, `discord.json`, `.env`, `discord-token.json`, `lol-skills.json`) are gitignored.
   See [`SECURITY.md`](SECURITY.md).
 
-[Unreleased]: https://github.com/PabloGonSan8/slabdeck/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/PabloGonSan8/slabdeck/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/PabloGonSan8/slabdeck/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/PabloGonSan8/slabdeck/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/PabloGonSan8/slabdeck/releases/tag/v0.1.0

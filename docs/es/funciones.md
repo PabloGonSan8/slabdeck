@@ -189,12 +189,12 @@ Qué muestra:
 
 | Sección | Datos |
 |---|---|
-| **Build** | El conjunto de objetos que tu app de builds importa al cliente (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor o uno hecho a mano. Gana el que esté asociado a tu campeón; si no hay, se usa uno sin campeón (el de iTero no lo lleva), con aviso si es anterior a la partida. Los de otros mapas se ignoran. Marca lo que ya tienes, resalta el siguiente objeto y dice el oro que falta, contando componentes del inventario. |
-| **Tu oro** (sin build) | Sin build para tu campeón la tarjeta sigue mostrando tus objetos, cuánto oro valen, la diferencia con tu rival de línea y con el enemigo medio, y el oro que tienes para gastar. |
+| **Build** | El conjunto de objetos que tu app de builds importa al cliente (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor o uno hecho a mano. Gana el que esté asociado a tu campeón; si no hay, se usa uno sin campeón (el de iTero no lo lleva), con aviso si es anterior a la partida. Los de otros mapas se ignoran. Marca lo que ya tienes, resalta el siguiente objeto y dice el oro que falta, contando componentes del inventario. Las builds largas ocupan varias filas. |
+| **Tu oro** (sin build) | Sin build para tu campeón la tarjeta sigue mostrando tus objetos, cuánto oro valen, tu oro total (objetos + sin gastar) frente al oro en objetos de tu rival de línea y del enemigo medio, y el oro que tienes para gastar. |
 | **Habilidades** | Q/W/E/R con su nivel y un aviso **“Sube Q”** cuando tienes puntos sin gastar. |
 | **Orden de habilidades** | Las apps de builds no dejan el orden en el cliente, así que el deck aprende el tuyo de cada partida y lo guarda por campeón en `lol-skills.json` (`{"Ahri":"QEWQQRQ…"}`). Edita ese archivo para imponer un orden. Solo aprende si ve la partida desde el principio; la partida actual sustituye al orden guardado hasta donde haya visto. |
 | **Objetivos** | Cuenta atrás del dragón, dragón ancestral, barón e inhibidores, sacada de los eventos en vivo. Los tiempos son constantes al principio de `web/lol.html`; ajústalos si Riot cambia el mapa. |
-| **Enemigos** | Nivel, KDA, objetos, tiempo de muerte, oro en objetos y CS, con la diferencia frente a ti (rojo = van por delante). Tu rival de línea sale marcado; el enemigo más rico se rodea en rojo si te supera. |
+| **Enemigos** | Nivel, KDA, objetos, tiempo de muerte, CS y su oro en objetos frente a tu oro total (objetos + sin gastar; rojo = van por delante). Tu rival de línea sale marcado; el enemigo más rico se rodea en rojo si te supera. |
 
 Fuentes de datos:
 
@@ -210,7 +210,8 @@ de arrancar `slabdeck.exe`.
 > [!NOTE]
 > Las normas de Riot para apps prohíben mostrar los tiempos de reutilización de los hechizos de invocador enemigos,
 > así que el deck no muestra los tiempos de Flash. El oro en objetos y el CS enemigos salen de los mismos datos que
-> el marcador del juego (Tab).
+> el marcador del juego (Tab). El juego no revela el oro sin gastar de los enemigos, así que no se cuenta: su total real
+> puede ser mayor.
 
 ### Qué build sale
 

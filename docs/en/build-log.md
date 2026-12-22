@@ -487,7 +487,26 @@ The tablet sends its own `Origin`; `curl` and `deck.exe notify` send none and ke
 - README screenshots retaken on the tablet. The mixer, LoL and the Discord call use sample data injected over
   DevTools; the city is shown as Madrid.
 
+## 2026-12-21 — Tablet frozen on the clock
+
+- Symptom: the tablet showed Saturday's clock at 16:18:46 for ~41 h, with “No connection to the PC”, while `/state`
+  answered and the tunnel was fine. `adb logcat` repeated `tile memory limits exceeded` several times a second and
+  DevTools dropped the connection: this time the whole app hung, not just the drawing (unlike 2026-12-13).
+- Did not help: `am force-stop` (Android ignores it while the app is the device owner) or screen off and on
+  (`input keyevent 223`/`224`): a hung app never gets to build the fresh WebView in `onRestart`.
+- Worked: `am crash` + `CLOSE_SYSTEM_DIALOGS` + `am start .Home`. After the crash Android showed the home screen
+  picker (SlabDeck / Launcher3); `cmd package set-home-activity` pins it again. Steps in
+  [troubleshooting](troubleshooting.md#the-tablet-is-frozen).
+
+## 2026-12-22 — LoL: wrapped builds and total gold (0.2.1)
+
+- iTero's build has 7 items and ran past the card: items now wrap onto more lines.
+- The enemy comparison uses your total gold (items + unspent) against their item gold; before, items against items.
+  The live API does not give enemies' unspent gold.
+- Checked in Chromium at 1024x600 with sample data (7 and 10 items, no build, and portrait) and, with 7, on the tablet.
+
 ## Pending
+- [ ] Find what runs out of drawing memory on the clock screen (tablet frozen on 2026-12-21).
 - [ ] Try the call screen with more people: talking ring, per-person volume and mute.
 - [ ] Try Mic/Deafen/Hang up from the call screen.
 - [ ] Check that *AI alerts* stays off after `scripts\restart.ps1`.

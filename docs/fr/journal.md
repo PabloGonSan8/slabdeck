@@ -487,7 +487,29 @@ continuent de fonctionner.
 - Captures du README refaites sur la tablette. Le mixeur, LoL et l'appel Discord utilisent des données d'exemple
   injectées par DevTools ; la ville affichée est Madrid.
 
+## 2026-12-21 — Tablette figée sur l'horloge
+
+- Symptôme : la tablette a affiché l'horloge de samedi à 16:18:46 pendant ~41 h, avec « Sin conexión con el PC »,
+  alors que `/state` répondait et que le tunnel allait bien. `adb logcat` répétait `tile memory limits exceeded`
+  plusieurs fois par seconde et DevTools coupait la connexion : cette fois toute l'app était bloquée, pas seulement le
+  dessin (différent du 2026-12-13).
+- N'a pas marché : `am force-stop` (Android l'ignore quand l'app est propriétaire de l'appareil), ni éteindre puis
+  rallumer l'écran (`input keyevent 223`/`224`) : une app bloquée n'arrive pas à créer la nouvelle WebView de
+  `onRestart`.
+- A marché : `am crash` + `CLOSE_SYSTEM_DIALOGS` + `am start .Home`. Après le plantage Android a montré le choix de
+  l'écran d'accueil (SlabDeck / Launcher3) ; `cmd package set-home-activity` le fixe à nouveau. Étapes dans
+  [dépannage](depannage.md#la-tablette-se-fige).
+
+## 2026-12-22 — LoL : builds sur plusieurs lignes et or total (0.2.1)
+
+- Le build d'iTero compte 7 objets et débordait de la carte : les objets passent maintenant à la ligne.
+- La comparaison avec les ennemis utilise votre or total (objets + non dépensé) face à leur or en objets ; avant,
+  objets contre objets. L'API en direct ne donne pas l'or non dépensé des ennemis.
+- Vérifié dans Chromium en 1024x600 avec des données d'exemple (7 et 10 objets, sans build et en portrait) et, avec 7,
+  sur la tablette.
+
 ## En attente
+- [ ] Trouver ce qui épuise la mémoire de dessin sur l'écran de l'horloge (tablette figée le 2026-12-21).
 - [ ] Tester l'écran d'appel avec plus de monde : anneau de parole, volume et coupure par personne.
 - [ ] Tester Micro/Sourdine/Raccrocher depuis l'écran d'appel.
 - [ ] Vérifier que *Alertes IA* reste désactivé après `scripts\restart.ps1`.

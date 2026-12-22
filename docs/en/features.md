@@ -187,12 +187,12 @@ What it shows:
 
 | Section | Data |
 |---|---|
-| **Build** | The item set your build app imports into the client (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor or one you made by hand. A set tagged with your champion wins; otherwise an untagged one (iTero's is untagged) is used, with a warning if it is older than the match. Sets for other maps are skipped. Marks items you already own, highlights the next one and shows the gold still needed, counting components in your inventory. |
-| **Your gold** (no build) | With no build for your champion the card still shows your items, their gold value, the difference against your lane rival and against the average enemy, and the gold you have to spend. |
+| **Build** | The item set your build app imports into the client (`<League>\Config\ItemSets.json`): iTero, Blitz, Mobalytics, U.GG, OP.GG, Porofessor or one you made by hand. A set tagged with your champion wins; otherwise an untagged one (iTero's is untagged) is used, with a warning if it is older than the match. Sets for other maps are skipped. Marks items you already own, highlights the next one and shows the gold still needed, counting components in your inventory. Long builds wrap onto more lines. |
+| **Your gold** (no build) | With no build for your champion the card still shows your items, their gold value, your total gold (items + unspent) against the item gold of your lane rival and of the average enemy, and the gold you have to spend. |
 | **Abilities** | Q/W/E/R with rank pips and a **“Level up Q”** hint when you have unspent points. |
 | **Skill order** | Build apps do not leave the order in the client, so the deck learns yours from each match and saves it per champion in `lol-skills.json` (`{"Ahri":"QEWQQRQ…"}`). Edit that file to force an order. It only learns if it sees the match from the start; the current match overrides the saved order up to the point it has seen. |
 | **Objectives** | Dragon, elder dragon, baron and inhibitor countdowns, calculated from the live event feed. Timings are constants at the top of `web/lol.html`; update them if Riot changes the map. |
-| **Enemies** | Level, KDA, items, death timer, item gold and CS, with the difference against you (red = ahead). Your lane rival is tagged; the richest enemy is ringed in red if they are ahead of you. |
+| **Enemies** | Level, KDA, items, death timer, CS, and their item gold against your total gold (items + unspent; red = they are ahead). Your lane rival is tagged; the richest enemy is ringed in red if they are ahead of you. |
 
 Data sources:
 
@@ -208,6 +208,7 @@ starting `slabdeck.exe`.
 > [!NOTE]
 > Riot's rules for apps forbid showing enemy summoner spell cooldowns, so the deck does not show Flash timers.
 > Enemy item gold and CS come from the same scoreboard data the game shows with Tab.
+> The game does not reveal enemies' unspent gold, so it is not counted: their real total may be higher.
 
 ### Which build shows
 
